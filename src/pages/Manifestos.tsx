@@ -125,7 +125,7 @@ export default function Manifestos() {
                 </label>
                 <label className="block">
                   <span className="text-xs text-muted">Combustível</span>
-                  <select className={campo} value={comb} onChange={(e) => setComb(e.target.value)}>
+                  <select className={campo} value={comb} onChange={(e) => setComb(e.target.value as typeof comb)}>
                     {combustiveis.map((c) => <option key={c}>{c}</option>)}
                   </select>
                 </label>
