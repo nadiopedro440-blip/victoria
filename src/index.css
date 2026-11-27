@@ -1,0 +1,66 @@
+@import "tailwindcss";
+@import "./theme.css";
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3, h4 { letter-spacing: -0.02em; }
+  * { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+  ::selection { background: color-mix(in srgb, var(--color-brand) 35%, transparent); }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; border-radius: 6px; }
+}
+
+@layer components {
+  .card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+  }
+  .card-hover { transition: border-color .15s ease; }
+  .card-hover:hover { border-color: color-mix(in srgb, var(--color-line) 65%, white); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    padding: 0.5rem 0.9rem; border-radius: 0.5rem;
+    font-size: 0.8125rem; font-weight: 600;
+    border: 1px solid var(--color-line);
+    background: var(--color-elevated); color: var(--color-ink);
+    transition: background .15s ease, border-color .15s ease; cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover {
+    border-color: color-mix(in srgb, var(--color-line) 65%, white);
+    background: color-mix(in srgb, var(--color-elevated) 88%, white);
+  }
+  .btn-primary { background: var(--color-brand); border-color: var(--color-brand); color: #140803; }
+  .btn-primary:hover { background: var(--color-brand-strong); border-color: var(--color-brand-strong); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.15rem 0.6rem; border-radius: 0.4rem;
+    font-size: 0.72rem; font-weight: 600; border: 1px solid transparent;
+  }
+  .badge-ok { background: rgba(74,222,128,.14); color: #86efac; border-color: rgba(74,222,128,.30); }
+  .badge-warn { background: rgba(255,210,74,.14); color: #ffe08a; border-color: rgba(255,210,74,.30); }
+  .badge-danger { background: rgba(255,107,129,.14); color: #ffa3b2; border-color: rgba(255,107,129,.32); }
+  .badge-info { background: rgba(125,211,252,.14); color: #a5e0fd; border-color: rgba(125,211,252,.30); }
+  .badge-neutral { background: rgba(255,255,255,.07); color: var(--color-muted); border-color: rgba(255,255,255,.14); }
+
+  .eyebrow { font-size: 0.72rem; font-weight: 600; color: var(--color-muted); }
+  .kbd {
+    font-family: var(--font-mono); font-size: 0.68rem; color: var(--color-muted);
+    border: 1px solid var(--color-line); border-radius: 5px; padding: 0.05rem 0.35rem;
+  }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .plate {
+    font-family: var(--font-mono); font-weight: 600; letter-spacing: 0.05em;
+    padding: 0.1rem 0.5rem; border-radius: 5px;
+    background: #f4f4f5; color: #111; border: 2px solid #111;
+  }
+}

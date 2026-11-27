@@ -1,0 +1,16 @@
+@media print {
+  @page { margin: 14mm; }
+  body { background: #fff !important; }
+  aside, header.sticky, .no-print { display: none !important; }
+  .lg\:pl-64 { padding-left: 0 !important; }
+  main { padding: 0 !important; max-width: none !important; }
+  main > * { animation: none !important; }
+  .card {
+    box-shadow: none !important;
+    background-image: none !important;
+    background: #fff !important;
+    border: 1px solid #999 !important;
+    break-inside: avoid;
+  }
+  .dossie, .dossie * { color: #000 !important; }
+}

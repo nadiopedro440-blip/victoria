@@ -1,0 +1,26 @@
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter } from 'react-router-dom'
+import 'leaflet/dist/leaflet.css'
+import './index.css'
+import './map.css'
+import './theme-light.css'
+import './theme-polish.css'
+import './theme-scene.css'
+import './theme-cream.css'
+import './theme-ui.css'
+import './theme-kpi.css'
+import './theme-dash.css'
+import './theme-print.css'
+import App from '@/App'
+import { AuthProvider } from '@/lib/auth'
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <BrowserRouter>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </BrowserRouter>
+  </StrictMode>,
+)

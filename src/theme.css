@@ -1,0 +1,18 @@
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-canvas: #073334;
+  --color-surface: #0a4143;
+  --color-elevated: #0f5052;
+  --color-line: #1d6b6c;
+  --color-ink: #f2fbf9;
+  --color-muted: #93c4bf;
+
+  --color-brand: #ff7a1a;
+  --color-brand-strong: #e8660a;
+  --color-ok: #4ade80;
+  --color-warn: #ffd24a;
+  --color-danger: #ff6b81;
+  --color-info: #7dd3fc;
+}
