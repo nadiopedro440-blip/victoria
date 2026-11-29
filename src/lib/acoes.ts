@@ -61,3 +61,47 @@ export const criarOperacao = (a: {
     p_destino: a.destino,
     p_postos_total: a.postosTotal ?? 2,
   })
+// ---- cadastros (so administrador) ----
+export const registarTransportadora = (a: { nome: string; nif: string; licenca: string; contacto: string }) =>
+  chamar<string>('registar_transportadora', { p_nome: a.nome, p_nif: a.nif, p_licenca: a.licenca, p_contacto: a.contacto })
+
+export const registarDispositivo = (a: { firmware: string }) =>
+  chamar<string>('registar_dispositivo', { p_firmware: a.firmware })
+
+export const registarViatura = (a: {
+  matricula: string; marca: string; modelo: string; ano: number; chassis: string
+  capacidade: number; transportadora: string; dispositivo: string
+}) =>
+  chamar<string>('registar_viatura', {
+    p_matricula: a.matricula, p_marca: a.marca, p_modelo: a.modelo, p_ano: a.ano, p_chassis: a.chassis,
+    p_capacidade: a.capacidade, p_transportadora: a.transportadora, p_dispositivo: a.dispositivo || null,
+  })
+
+export const registarMotorista = (a: { nome: string; carta: string; categoria: string; transportadora: string }) =>
+  chamar<string>('registar_motorista', { p_nome: a.nome, p_carta: a.carta, p_categoria: a.categoria, p_transportadora: a.transportadora })
+
+export const registarPosto = (a: { nome: string; lat: number; lng: number }) =>
+  chamar<string>('registar_posto', { p_nome: a.nome, p_lat: a.lat, p_lng: a.lng })
+
+export const registarFiscal = (a: { nome: string; funcional: string; instituicao: string; posto: string; turno: string; email: string }) =>
+  chamar<string>('registar_fiscal', {
+    p_nome: a.nome, p_funcional: a.funcional, p_instituicao: a.instituicao,
+    p_posto: a.posto, p_turno: a.turno, p_email: a.email,
+  })
+
+export const atribuirPerfil = (a: { email: string; nome: string; perfil: string; transportadora: string }) =>
+  chamar<null>('atribuir_perfil', { p_email: a.email, p_nome: a.nome, p_perfil: a.perfil, p_transportadora: a.transportadora })
+// ---- utilizadores (so administrador) ----
+export interface UtilizadorLinha {
+  email: string; nome: string | null; perfil: string | null
+  entidade: string | null; transportadora_id: string | null; criado: string
+}
+export const criarUtilizador = (a: { email: string; nome: string; perfil: string; senha: string; transportadora: string }) =>
+  chamar<string>('criar_utilizador', {
+    p_email: a.email, p_nome: a.nome, p_perfil: a.perfil, p_senha: a.senha, p_transportadora: a.transportadora,
+  })
+
+export const redefinirSenha = (a: { email: string; senha: string }) =>
+  chamar<null>('redefinir_senha_utilizador', { p_email: a.email, p_senha: a.senha })
+
+export const listarUtilizadores = () => chamar<UtilizadorLinha[]>('listar_utilizadores', {})

@@ -41,6 +41,8 @@ const ROTAS: Record<string, string> = {
   '/assistente': 'Assistente',
   '/dossie': 'Dossie',
   '/eficiencia': 'Eficiencia',
+  '/registos': 'Registos',
+  '/utilizadores': 'Utilizadores',
 }
 
 export default function App() {

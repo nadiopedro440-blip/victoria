@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Map as MapIcon, Route as RouteIcon, BellRing,
   Building2, Truck, Users, Cpu, MapPin, ShieldCheck, ClipboardCheck, ScanLine,
-  FileText, ScrollText, Settings, FileCheck,
+  FileText, ScrollText, Settings, FileCheck, Plus, UserPlus,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -55,6 +55,8 @@ export const NAV: NavGroup[] = [
     items: [
       { to: '/relatorios', label: 'Relatórios', icon: FileText, description: 'Relatórios operacionais e de conciliação.' },
       { to: '/auditoria', label: 'Auditoria', icon: ScrollText, description: 'Histórico imutável de acções e decisões.' },
+      { to: '/registos', label: 'Registos', icon: Plus, description: 'Criar transportadoras, viaturas, motoristas, dispositivos, postos, fiscais e perfis.' },
+      { to: '/utilizadores', label: 'Utilizadores', icon: UserPlus, description: 'Criar contas de acesso e atribuir perfis.' },
       { to: '/configuracoes', label: 'Configurações', icon: Settings, description: 'Utilizadores, perfis, tolerâncias e parâmetros.' },
     ],
   },
