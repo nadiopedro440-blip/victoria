@@ -26,6 +26,9 @@ export interface Operacao {
   postosValidados: number
   postosTotal: number
   ultimaComunicacaoMin: number
+  pesoRefG?: number
+  pesoAtualG?: number
+  simulado?: boolean
 }
 
 export type TipoAlerta =

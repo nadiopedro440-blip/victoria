@@ -126,6 +126,9 @@ export async function carregarDados(silencioso = false): Promise<string | null> 
         motorista: nomeMt.get(r.motorista_id) ?? '—', combustivel: r.combustivel, litros: r.litros,
         origem: r.origem, destino: r.destino, estado: r.estado, risco: r.risco,
         progresso: Number(r.progresso), postosValidados: r.postos_validados, postosTotal: r.postos_total,
+        ...(r.peso_ref_g != null ? { pesoRefG: Number(r.peso_ref_g) } : {}),
+        ...(r.peso_atual_g != null ? { pesoAtualG: Number(r.peso_atual_g) } : {}),
+        simulado: Boolean(r.dados_simulados),
         ultimaComunicacaoMin: minAtras(dispPorId.get(dispDaMatricula.get(r.matricula) ?? '')?.ultima_comunicacao),
       })) as Operacao[],
       alertas: al.map((r) => ({

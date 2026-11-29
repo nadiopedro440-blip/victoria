@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import PageHeader from '@/components/ui/PageHeader'
 import Section from '@/components/ui/Section'
-import { transportadoras, dispositivos } from '@/data/cadastros'
+import { transportadoras, dispositivos, viaturas, motoristas } from '@/data/cadastros'
 import { postos } from '@/data/mock'
 import { useDados } from '@/lib/dados'
 import * as A from '@/lib/acoes'
+import { supabase } from '@/lib/supabase'
 
 type Opcao = { v: string; l: string }
 interface Campo { k: string; label: string; tipo?: 'text' | 'number' | 'email'; sel?: () => Opcao[]; obrig?: boolean }
@@ -27,7 +28,7 @@ const optPerfil = (): Opcao[] => [
 ]
 const num = (s: string | undefined) => Number((s ?? '').replace(',', '.'))
 
-const DEFS: Def[] = [
+const BASE: Def[] = [
   {
     id: 'transportadora', titulo: 'Transportadora',
     campos: [
@@ -94,6 +95,60 @@ const DEFS: Def[] = [
   },
 ]
 
+let ROTAS: Opcao[] = []
+const optRota = (): Opcao[] => ROTAS
+const optViat = (): Opcao[] => viaturas.map((v) => ({ v: v.matricula, l: `${v.matricula} · ${v.transportadora}` }))
+const optMot = (): Opcao[] => motoristas.map((m) => ({ v: m.id, l: `${m.id} · ${m.nome} (${m.transportadora})` }))
+const optTodosDisp = (): Opcao[] => dispositivos.map((d) => ({ v: d.id, l: d.matricula === '—' ? d.id : `${d.id} · ${d.matricula}` }))
+const optComb = (): Opcao[] => ['Gasolina', 'Gasóleo', 'Petróleo iluminante'].map((c) => ({ v: c, l: c }))
+const optTipoPonto = (): Opcao[] => [
+  { v: 'origem', l: 'Origem (refinaria)' },
+  { v: 'posto', l: 'Posto de controlo' },
+  { v: 'bifurcacao', l: 'Bifurcação' },
+  { v: 'desvio', l: 'Percurso de desvio' },
+  { v: 'destino', l: 'Destino' },
+  { v: 'outro', l: 'Outro' },
+]
+
+const NOVOS: Def[] = [
+  {
+    id: 'ponto', titulo: 'Ponto da pista',
+    campos: [
+      { k: 'tag', label: 'Etiqueta RFID (código)', obrig: true }, { k: 'nome', label: 'Nome', obrig: true },
+      { k: 'tipo', label: 'Tipo', sel: optTipoPonto, obrig: true }, { k: 'posto', label: 'Posto de controlo (se tipo posto)', sel: optPosto },
+    ],
+    enviar: (v) => A.registarPontoPista({ tag: v.tag ?? '', nome: v.nome ?? '', tipo: v.tipo ?? '', posto: v.posto ?? '' }),
+  },
+  {
+    id: 'rota', titulo: 'Rota autorizada',
+    campos: [
+      { k: 'nome', label: 'Nome da rota', obrig: true },
+      { k: 'tags', label: 'Etiquetas por ordem, separadas por vírgula (origem primeiro, destino por último)', obrig: true },
+    ],
+    enviar: (v) => A.registarRota({ nome: v.nome ?? '', tags: v.tags ?? '' }),
+  },
+  {
+    id: 'operacao', titulo: 'Operação de transporte',
+    campos: [
+      { k: 'matricula', label: 'Viatura', sel: optViat, obrig: true }, { k: 'motorista', label: 'Motorista', sel: optMot, obrig: true },
+      { k: 'combustivel', label: 'Combustível', sel: optComb, obrig: true }, { k: 'litros', label: 'Quantidade declarada (litros)', tipo: 'number', obrig: true },
+      { k: 'origem', label: 'Origem', obrig: true }, { k: 'destino', label: 'Destino', obrig: true },
+      { k: 'rota', label: 'Rota autorizada', sel: optRota, obrig: true },
+    ],
+    enviar: (v) => A.criarOperacaoMaquete({
+      matricula: v.matricula ?? '', motorista: v.motorista ?? '', combustivel: v.combustivel ?? '', litros: num(v.litros),
+      origem: v.origem ?? '', destino: v.destino ?? '', rota: v.rota ?? '',
+    }),
+  },
+  {
+    id: 'chave', titulo: 'Chave do dispositivo',
+    campos: [{ k: 'dispositivo', label: 'Dispositivo', sel: optTodosDisp, obrig: true }],
+    enviar: (v) => A.gerarChaveDispositivo({ dispositivo: v.dispositivo ?? '' }),
+  },
+]
+
+const DEFS: Def[] = [...BASE, ...NOVOS]
+
 const campo = 'mt-1 block w-full rounded-lg border border-line bg-elevated px-3 py-2.5 text-[13px] outline-none focus:border-brand'
 
 export default function Registos() {
@@ -102,6 +157,13 @@ export default function Registos() {
   const [vals, setVals] = useState<Record<string, string>>({})
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null)
   const [aEnviar, setAEnviar] = useState(false)
+  const [, refrescar] = useState(0)
+  useEffect(() => {
+    void supabase.from('rota_modelos').select('id, nome').order('id').then(({ data }) => {
+      ROTAS = (data ?? []).map((r: { id: string; nome: string }) => ({ v: r.id, l: `${r.id} · ${r.nome}` }))
+      refrescar((n) => n + 1)
+    })
+  }, [aba])
   const def = DEFS.find((d) => d.id === aba) ?? DEFS[0]!
 
   const mudar = (id: string) => { setAba(id); setVals({}); setMsg(null) }

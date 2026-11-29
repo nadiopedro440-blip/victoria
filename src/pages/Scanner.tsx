@@ -1,46 +1,66 @@
-import { useState } from 'react'
-import { CheckCircle2, Cpu, OctagonX, ScanLine, Search, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Camera, CheckCircle2, Cpu, OctagonX, PackageCheck, ScanLine, Search, ShieldCheck, TriangleAlert } from 'lucide-react'
 import clsx from 'clsx'
 import PageHeader from '@/components/ui/PageHeader'
 import Section from '@/components/ui/Section'
 import Tag from '@/components/ui/Tag'
+import QrLeitor from '@/components/QrLeitor'
 import { EstadoBadge, RiscoBadge } from '@/components/ui/Badges'
 import { alertas, operacoes, postos } from '@/data/mock'
 import { dispositivoDe, viaturas } from '@/data/cadastros'
 import { ago, litros } from '@/lib/format'
+import { useDados } from '@/lib/dados'
+import { supabase } from '@/lib/supabase'
+import { confirmarEntrega, registarFiscalizacao, type ResultadoFiscalizacao } from '@/lib/acoes'
 
-interface Registo {
-  id: string
-  hora: string
-  matricula: string
-  decisao: string
-  posto: string
-  tom: 'ok' | 'danger' | 'info'
-}
-
-const AMOSTRAS = [
-  { m: 'LD-41-27-AC', nota: 'Conforme' },
-  { m: 'LD-18-90-FD', nota: 'Com anomalia' },
-  { m: 'HU-22-14-MN', nota: 'Sem comunicação' },
-  { m: 'LD-09-61-RT', nota: 'Sem operação' },
-  { m: 'LD-77-12-ZZ', nota: 'Não registada' },
-]
+interface Registo { id: string; hora: string; matricula: string; decisao: string; posto: string; tom: 'ok' | 'danger' | 'info' }
 
 const norm = (s: string) => s.trim().toUpperCase()
 const agora = () =>
   new Intl.DateTimeFormat('pt-PT', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Africa/Luanda' }).format(new Date())
+const campo = 'mt-1 block w-full rounded-lg border border-line bg-elevated px-3 py-2.5 text-[13px] outline-none focus:border-brand'
 
 export default function Scanner() {
+  useDados()
   const [entrada, setEntrada] = useState('')
   const [consulta, setConsulta] = useState<string | null>(null)
-  const [pin, setPin] = useState('')
-  const [posto, setPosto] = useState(postos[0].codigo)
+  const [viaQr, setViaQr] = useState(false)
+  const [confirmado, setConfirmado] = useState(false)
+  const [lerQr, setLerQr] = useState(false)
+  const [fixo, setFixo] = useState('')
+  const [posto, setPosto] = useState('')
+  const [obs, setObs] = useState('')
   const [registos, setRegistos] = useState<Registo[]>([])
+  const [msg, setMsg] = useState<string | null>(null)
+  const [sucesso, setSucesso] = useState<string | null>(null)
+  const [aEnviar, setAEnviar] = useState(false)
 
-  const consultar = (m: string) => {
-    setEntrada(m)
-    setConsulta(norm(m))
-    setPin('')
+  useEffect(() => {
+    void supabase.rpc('meu_posto').then(({ data }) => {
+      if (typeof data === 'string' && data) setFixo(data)
+    })
+  }, [])
+
+  const postosAtivos = postos.filter((p) => p.estado === 'ativo')
+  const postoSel = fixo || posto || postosAtivos[0]?.codigo || ''
+
+  const consultar = (texto: string, qr = false) => {
+    const t = norm(texto)
+    setMsg(null)
+    setSucesso(null)
+    setObs('')
+    setConfirmado(false)
+    if (t.startsWith('OP-')) {
+      const o = operacoes.find((x) => x.id === t)
+      if (!o) { setConsulta(null); setMsg(`Operação não encontrada: ${t}`); return }
+      setEntrada(o.matricula)
+      setConsulta(o.matricula)
+      setViaQr(true)
+      return
+    }
+    setEntrada(t)
+    setConsulta(t)
+    setViaQr(qr)
   }
 
   const viatura = consulta ? viaturas.find((v) => v.matricula === consulta) : undefined
@@ -48,59 +68,59 @@ export default function Scanner() {
   const disp = consulta ? dispositivoDe(consulta) : undefined
   const alertasViatura = consulta ? alertas.filter((a) => a.matricula === consulta) : []
 
-  const registar = (decisao: string, tom: Registo['tom'], exigePin = true) => {
-    if (!consulta || (exigePin && pin.length !== 4)) return
-    setRegistos((r) => [
-      { id: `RF-${Date.now().toString().slice(-6)}`, hora: agora(), matricula: consulta, decisao, posto, tom },
-      ...r,
-    ])
-    setPin('')
+  const registar = async (decisao: string, resultado: ResultadoFiscalizacao, tom: Registo['tom']) => {
+    if (!consulta) return
+    if (!postoSel) { setMsg('Não há postos activos registados.'); return }
+    setAEnviar(true)
+    setMsg(null)
+    const r = await registarFiscalizacao({ matricula: consulta, posto: postoSel, resultado, observacoes: obs })
+    setAEnviar(false)
+    if (!r.ok) { setMsg(r.erro ?? 'Não foi possível registar a fiscalização.'); return }
+    setRegistos((x) => [{ id: String(r.dados ?? ''), hora: agora(), matricula: consulta, decisao, posto: postoSel, tom }, ...x])
+    setSucesso(`Registado: ${String(r.dados ?? '')}`)
+    setObs('')
   }
 
-  const estado: 'nenhum' | 'nao_registada' | 'sem_operacao' | 'ok' = !consulta
-    ? 'nenhum'
-    : !viatura
-      ? 'nao_registada'
-      : !op
-        ? 'sem_operacao'
-        : 'ok'
+  const entregar = async () => {
+    if (!op) return
+    setAEnviar(true)
+    setMsg(null)
+    const r = await confirmarEntrega(op.id, obs)
+    setAEnviar(false)
+    if (!r.ok) { setMsg(r.erro ?? 'Não foi possível confirmar a entrega.'); return }
+    const com = Boolean(r.dados?.alerta)
+    setRegistos((x) => [{ id: op.id, hora: agora(), matricula: op.matricula, decisao: com ? 'Entrega confirmada com diferença' : 'Entrega confirmada', posto: postoSel || '—', tom: com ? 'danger' : 'ok' }, ...x])
+    setSucesso(com ? `Entrega de ${op.id} confirmada. Diferença acima da tolerância: alerta aberto para verificação.` : `Entrega de ${op.id} confirmada e operação encerrada.`)
+    setConsulta(null)
+    setEntrada('')
+    setObs('')
+  }
+
+  const estado: 'nenhum' | 'nao_registada' | 'sem_operacao' | 'ok' = !consulta ? 'nenhum' : !viatura ? 'nao_registada' : !op ? 'sem_operacao' : 'ok'
+  const erro = msg && <div className="mt-4 rounded-lg border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{msg}</div>
+  const bloqueadoQr = viaQr && !confirmado
 
   return (
     <>
-      <PageHeader
-        title="Scanner de matrícula"
-        subtitle="Simulação do VICTORIA360 Scanner e da aplicação Fiscal: lê a matrícula, cruza os dados e regista a decisão do fiscal."
-      />
+      <PageHeader title="Scanner de matrícula" subtitle="Leia o QR da operação ou escreva a matrícula. Cada decisão fica na auditoria." />
 
       <div className="grid gap-4 xl:grid-cols-3">
         <div className="xl:col-span-2 space-y-4">
-          <Section title="Ler matrícula" subtitle="Escreva a matrícula (ou escolha um exemplo)">
-            <form
-              className="flex flex-wrap gap-3"
-              onSubmit={(e) => {
-                e.preventDefault()
-                if (entrada.trim()) consultar(entrada)
-              }}
-            >
-              <div className="flex items-center gap-3 flex-1 min-w-[260px] rounded-lg border border-line bg-elevated/60 px-4 py-3 focus-within:border-brand">
+          <Section title="Identificar o camião" subtitle={fixo ? `Posto ${fixo}` : 'QR da operação ou matrícula'}>
+            <form className="flex flex-wrap gap-3" onSubmit={(e) => { e.preventDefault(); if (entrada.trim()) consultar(entrada) }}>
+              <div className="flex items-center gap-3 flex-1 min-w-[220px] rounded-lg border border-line bg-elevated/60 px-4 py-3 focus-within:border-brand">
                 <ScanLine className="size-5 text-brand" />
                 <input
-                  value={entrada}
-                  onChange={(e) => setEntrada(e.target.value)}
-                  placeholder="LD-00-00-AA"
+                  value={entrada} onChange={(e) => setEntrada(e.target.value)} placeholder="LD-00-00-AA"
                   className="bg-transparent outline-none w-full font-mono text-lg tracking-widest uppercase placeholder:text-muted/60"
                 />
               </div>
-              <button className="btn btn-primary !px-5" type="submit"><Search className="size-4" /> Consultar</button>
+              <button className="btn btn-primary !px-5 !py-3" type="submit"><Search className="size-4" /> Consultar</button>
+              <button className="btn !py-3" type="button" onClick={() => setLerQr((v) => !v)}><Camera className="size-4" /> Ler QR</button>
             </form>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {AMOSTRAS.map((a) => (
-                <button key={a.m} onClick={() => consultar(a.m)} className="btn !py-1.5 !px-2.5">
-                  <span className="font-mono text-xs">{a.m}</span>
-                  <span className="text-[11px] text-muted font-normal">{a.nota}</span>
-                </button>
-              ))}
-            </div>
+            {lerQr && <QrLeitor onLido={(t) => { setLerQr(false); consultar(t, true) }} onFechar={() => setLerQr(false)} />}
+            {estado === 'nenhum' && erro}
+            {sucesso && <div className="mt-4 rounded-lg border border-ok/30 bg-ok/10 px-3.5 py-2.5 text-sm text-ok">{sucesso}</div>}
           </Section>
 
           {estado === 'nao_registada' && (
@@ -109,12 +129,12 @@ export default function Scanner() {
                 <div className="size-12 rounded-xl bg-danger/15 text-danger grid place-items-center shrink-0"><OctagonX className="size-6" /></div>
                 <div>
                   <div className="text-lg font-bold text-danger">VIATURA NÃO REGISTADA — TRANSPORTE NÃO CONFIRMADO.</div>
-                  <div className="mt-1 text-sm font-semibold text-warn">EQUIPAMENTO DE MONITORIZAÇÃO NÃO IDENTIFICADO.</div>
                   <p className="mt-3 text-[13px] text-muted max-w-xl">
-                    Não existe transportadora, operação, autorização nem hardware associados à matrícula <span className="plate !text-[11px] !py-0">{consulta}</span>.
+                    Não existe transportadora, operação nem hardware associados à matrícula <span className="plate !text-[11px] !py-0">{consulta}</span>.
                     A ausência de registo é um indicador de risco e justifica verificação. Não constitui, isoladamente, prova de contrabando.
                   </p>
-                  <button className="btn btn-primary mt-5" onClick={() => registar('Ocorrência aberta — viatura não registada', 'danger', false)}>
+                  {erro}
+                  <button className="btn btn-primary mt-5 !py-3" disabled={aEnviar} onClick={() => void registar('Encaminhada — viatura não registada', 'encaminhada', 'danger')}>
                     Abrir ocorrência e encaminhar
                   </button>
                 </div>
@@ -129,13 +149,14 @@ export default function Scanner() {
                 <div>
                   <div className="text-lg font-bold text-warn">OPERAÇÃO NÃO CONFIRMADA</div>
                   <p className="mt-2 text-[13px] text-muted max-w-xl">
-                    A viatura {viatura.marca} {viatura.modelo} ({viatura.transportadora}) está registada, mas não existe uma operação válida associada à carga transportada.
+                    A viatura {viatura.marca} {viatura.modelo} ({viatura.transportadora}) está registada, mas não existe uma operação válida associada.
                   </p>
                   <div className="mt-4 flex items-center gap-2 text-xs text-muted">
                     <Cpu className="size-4" />
                     {disp ? `Equipamento ${disp.id} · última comunicação ${ago(disp.ultimaComunicacaoMin)}` : 'Sem equipamento associado'}
                   </div>
-                  <button className="btn btn-primary mt-5" onClick={() => registar('Ocorrência aberta — operação não confirmada', 'danger', false)}>
+                  {erro}
+                  <button className="btn btn-primary mt-5 !py-3" disabled={aEnviar} onClick={() => void registar('Encaminhada — operação não confirmada', 'encaminhada', 'danger')}>
                     Abrir ocorrência
                   </button>
                 </div>
@@ -199,49 +220,61 @@ export default function Scanner() {
               </div>
 
               <div className="mt-6 pt-5 border-t border-line">
-                <div className="text-sm font-semibold mb-3">Decisão do fiscal</div>
+                <div className="text-sm font-semibold mb-3">{op.estado === 'em_descarga' ? 'Confirmação de entrega' : 'Decisão do fiscal'}</div>
+
+                {viaQr && (
+                  <label className="mb-4 flex items-start gap-2 text-[13px]">
+                    <input type="checkbox" checked={confirmado} onChange={(e) => setConfirmado(e.target.checked)} className="mt-0.5 size-4" />
+                    <span>Confirmo que o veículo à minha frente tem a matrícula <span className="plate !text-[11px] !py-0">{viatura.matricula}</span>.</span>
+                  </label>
+                )}
+
                 <div className="flex flex-wrap items-end gap-3">
-                  <label className="block">
-                    <span className="text-xs text-muted">Posto</span>
-                    <select
-                      value={posto}
-                      onChange={(e) => setPosto(e.target.value)}
-                      className="mt-1 block rounded-lg border border-line bg-elevated px-3 py-2 text-[13px] outline-none focus:border-brand"
-                    >
-                      {postos.filter((p) => p.estado === 'ativo').map((p) => (
-                        <option key={p.codigo} value={p.codigo}>{p.codigo} · {p.nome}</option>
-                      ))}
-                    </select>
+                  {op.estado !== 'em_descarga' && !fixo && (
+                    <label className="block">
+                      <span className="text-xs text-muted">Posto</span>
+                      <select value={postoSel} onChange={(e) => setPosto(e.target.value)} className={campo}>
+                        {postosAtivos.map((p) => <option key={p.codigo} value={p.codigo}>{p.codigo} · {p.nome}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  <label className="block flex-1 min-w-[200px]">
+                    <span className="text-xs text-muted">Observações</span>
+                    <input value={obs} onChange={(e) => setObs(e.target.value)} className={campo} />
                   </label>
-                  <label className="block">
-                    <span className="text-xs text-muted">PIN do fiscal (4 dígitos)</span>
-                    <input
-                      value={pin}
-                      onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                      type="password"
-                      inputMode="numeric"
-                      placeholder="••••"
-                      className="mt-1 block w-32 rounded-lg border border-line bg-elevated px-3 py-2 text-center font-mono tracking-[0.4em] outline-none focus:border-brand"
-                    />
-                  </label>
-                  <button className="btn btn-primary" disabled={pin.length !== 4} onClick={() => registar('Continuação autorizada', 'ok')}>
-                    <ShieldCheck className="size-4" /> Autorizar continuação
-                  </button>
-                  <button className="btn" disabled={pin.length !== 4} onClick={() => registar('Retida para inspecção', 'danger')}>
-                    <OctagonX className="size-4" /> Reter para inspecção
-                  </button>
                 </div>
-                <p className="mt-3 text-xs text-muted">A autorização exige autenticação individual. Nesta demonstração, qualquer PIN de 4 dígitos é aceite.</p>
+
+                <div className="mt-4 flex flex-wrap gap-3">
+                  {op.estado === 'em_descarga' ? (
+                    <button className="btn btn-primary !py-3" disabled={aEnviar || bloqueadoQr} onClick={() => void entregar()}>
+                      <PackageCheck className="size-4" /> Confirmar entrega e encerrar
+                    </button>
+                  ) : (
+                    <>
+                      <button className="btn btn-primary !py-3" disabled={aEnviar || bloqueadoQr || op.estado !== 'em_fiscalizacao'} onClick={() => void registar('Continuação autorizada', 'aprovada', 'ok')}>
+                        <ShieldCheck className="size-4" /> Autorizar continuação
+                      </button>
+                      <button className="btn !py-3" disabled={aEnviar || bloqueadoQr} onClick={() => void registar('Retida para inspecção', 'retida', 'danger')}>
+                        <OctagonX className="size-4" /> Reter para inspecção
+                      </button>
+                    </>
+                  )}
+                </div>
+                {op.estado !== 'em_fiscalizacao' && op.estado !== 'em_descarga' && (
+                  <p className="mt-3 text-xs text-warn">O camião não está retido num posto, por isso a autorização está bloqueada. Só é aceite quando o camião para e lê a etiqueta do posto.</p>
+                )}
+                {erro}
+                <p className="mt-3 text-xs text-muted">A decisão é gravada com o utilizador autenticado, o posto e a hora, e não pode ser alterada.</p>
               </div>
             </Section>
           )}
         </div>
 
-        <Section title="Registos desta sessão" subtitle="Fiscalizações e ocorrências criadas aqui" bodyClassName="p-0 mt-3">
+        <Section title="Registos desta sessão" subtitle="Decisões tomadas aqui" bodyClassName="p-0 mt-3">
           <ul>
-            {registos.length === 0 && <li className="px-5 py-6 text-[13px] text-muted">Ainda sem registos. Consulte uma matrícula e tome uma decisão.</li>}
+            {registos.length === 0 && <li className="px-5 py-6 text-[13px] text-muted">Ainda sem registos.</li>}
             {registos.map((r) => (
-              <li key={r.id} className="px-5 py-3 border-t border-line/70">
+              <li key={r.id + r.hora} className="px-5 py-3 border-t border-line/70">
                 <div className="flex items-center justify-between gap-2">
                   <span className="plate !text-[11px] !py-0">{r.matricula}</span>
                   <Tag tom={r.tom}>{r.decisao}</Tag>

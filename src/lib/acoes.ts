@@ -105,3 +105,26 @@ export const redefinirSenha = (a: { email: string; senha: string }) =>
   chamar<null>('redefinir_senha_utilizador', { p_email: a.email, p_senha: a.senha })
 
 export const listarUtilizadores = () => chamar<UtilizadorLinha[]>('listar_utilizadores', {})
+// ---- maquete ----
+export const registarPontoPista = (a: { tag: string; nome: string; tipo: string; posto: string }) =>
+  chamar<string>('registar_ponto_pista', { p_tag: a.tag, p_nome: a.nome, p_tipo: a.tipo, p_posto: a.posto })
+
+export const registarRota = (a: { nome: string; tags: string }) =>
+  chamar<string>('registar_rota_modelo', { p_nome: a.nome, p_tags: a.tags })
+
+export const criarOperacaoMaquete = (a: {
+  matricula: string; motorista: string; combustivel: string; litros: number; origem: string; destino: string; rota: string
+}) =>
+  chamar<string>('criar_operacao_maquete', {
+    p_matricula: a.matricula, p_motorista: a.motorista, p_combustivel: a.combustivel, p_litros: a.litros,
+    p_origem: a.origem, p_destino: a.destino, p_rota: a.rota,
+  })
+
+export const gerarChaveDispositivo = (a: { dispositivo: string }) =>
+  chamar<string>('gerar_chave_dispositivo', { p_dispositivo: a.dispositivo })
+
+export const autorizarPartida = (id: string) => chamar<null>('autorizar_partida', { p_operacao: id })
+export const confirmarEntrega = (id: string, observacoes: string) =>
+  chamar<{ alerta: boolean; diferenca_pct: number | null; litros_recebidos: number | null }>('confirmar_entrega', {
+    p_operacao: id, p_observacoes: observacoes,
+  })

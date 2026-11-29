@@ -6,8 +6,12 @@ import OperationsMap from '@/components/map/OperationsMap'
 import { EstadoBadge, RiscoBadge } from '@/components/ui/Badges'
 import { alertas, operacoes, postos } from '@/data/mock'
 import { dispositivoDe } from '@/data/cadastros'
-import { timelineDe } from '@/data/timeline'
+
 import { ago, litros } from '@/lib/format'
+import QrOperacao from '@/components/QrOperacao'
+import RelatorioViagem from '@/components/RelatorioViagem'
+import { useAuth } from '@/lib/auth'
+import { autorizarPartida } from '@/lib/acoes'
 
 const DOT = { ok: 'bg-ok', info: 'bg-info', warn: 'bg-warn', danger: 'bg-danger' }
 const TOLERANCIA = 0.5
@@ -23,6 +27,7 @@ function Campo({ label, children }: { label: string; children: React.ReactNode }
 
 export default function OperacaoDetalhe() {
   const { id } = useParams()
+  const { user } = useAuth()
   const op = operacoes.find((o) => o.id === id)
 
   if (!op) {
@@ -34,7 +39,7 @@ export default function OperacaoDetalhe() {
     )
   }
 
-  const eventos = timelineDe(op)
+  const eventos: { hora: string; titulo: string; detalhe: string; tom: 'ok' | 'info' | 'warn' | 'danger' }[] = []
   const alertasOp = alertas.filter((a) => a.operacaoId === op.id)
   const disp = dispositivoDe(op.matricula)
   const recebido = op.estado === 'em_descarga' ? op.litros - Math.round(op.litros * 0.004) : null
@@ -58,8 +63,16 @@ export default function OperacaoDetalhe() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to={`/replay?op=${op.id}`} className="btn">Replay da viagem</Link>
-          <Link to={`/interceptacao?op=${op.id}`} className="btn">Interceptação</Link>
+          
+          
+          {op.estado === 'autorizada' && user && ['admin', 'operador', 'transportadora'].includes(user.perfil) && (
+            <button
+              className="btn btn-primary"
+              onClick={() => void autorizarPartida(op.id).then((r) => { if (!r.ok) window.alert(r.erro ?? 'Não foi possível autorizar a partida.') })}
+            >
+              Autorizar partida
+            </button>
+          )}
           <button className="btn" onClick={() => window.print()}><Printer className="size-4" /> Imprimir manifesto</button>
         </div>
       </div>
@@ -82,7 +95,13 @@ export default function OperacaoDetalhe() {
               </Campo>
               <Campo label="Origem">{op.origem}</Campo>
               <Campo label="Destino">{op.destino}</Campo>
+              <Campo label="QR da operação"><QrOperacao valor={op.id} tamanho={96} /></Campo>
               <Campo label="Postos validados"><span className="tnum">{op.postosValidados} de {op.postosTotal}</span></Campo>
+              <Campo label="Carga de referência"><span className="tnum">{op.pesoRefG != null ? `${op.pesoRefG} g` : '—'}</span></Campo>
+              <Campo label="Carga medida">
+                <span className="tnum">{op.pesoAtualG != null ? `${op.pesoAtualG} g` : '—'}</span>
+                {op.simulado ? <span className="badge badge-warn ml-2">inclui dados simulados</span> : null}
+              </Campo>
             </div>
           </Section>
 
@@ -91,6 +110,8 @@ export default function OperacaoDetalhe() {
               <OperationsMap items={[op]} selectedId={op.id} postos={postos} fit className="h-full w-full" />
             </div>
           </Section>
+
+          <RelatorioViagem id={op.id} />
 
           <Section title="Conciliação de carga" subtitle="Quantidade carregada, transportada e recebida">
             <div className="grid gap-4 sm:grid-cols-3">
@@ -136,7 +157,7 @@ export default function OperacaoDetalhe() {
             </p>
           </Section>
 
-          <Section title="Linha temporal" subtitle="Reconstrução da operação">
+          <Section title="Linha temporal" subtitle="Os eventos reais estão no relatório da viagem">
             <ol className="relative mt-1 ml-1.5 border-l border-line pl-6 space-y-5">
               {eventos.map((e, i) => (
                 <li key={i} className="relative">

@@ -10,7 +10,9 @@ import KpiCard from '@/components/ui/KpiCard'
 import { RiscoBadge } from '@/components/ui/Badges'
 import { alertas } from '@/data/mock'
 import { ago } from '@/lib/format'
-import type { Alerta, TipoAlerta } from '@/types'
+import { useDados } from '@/lib/dados'
+import { tratarAlerta } from '@/lib/acoes'
+import type { TipoAlerta } from '@/types'
 
 const ICONES: Record<TipoAlerta, LucideIcon> = {
   desvio_percurso: CornerUpRight,
@@ -37,11 +39,16 @@ const FILTROS = [
 ]
 
 export default function Alertas() {
-  const [lista, setLista] = useState<Alerta[]>(alertas)
+  useDados()
+  const lista = alertas
+  const [erro, setErro] = useState('')
   const [filtro, setFiltro] = useState('todos')
 
-  const mudar = (id: string, estado: Alerta['estado']) =>
-    setLista((l) => l.map((a) => (a.id === id ? { ...a, estado } : a)))
+  const mudar = async (id: string, estado: 'em_analise' | 'encaminhada') => {
+    setErro('')
+    const r = await tratarAlerta(id, estado)
+    if (!r.ok) setErro(r.erro ?? 'Não foi possível actualizar o alerta.')
+  }
 
   const visiveis = lista.filter((a) => filtro === 'todos' || a.risco === filtro)
 
@@ -74,6 +81,7 @@ export default function Alertas() {
         ))}
       </div>
 
+      {erro && <div className="mb-3 rounded-lg border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{erro}</div>}
       <div className="space-y-3">
         {visiveis.map((a) => {
           const Icon = ICONES[a.tipo]
@@ -100,9 +108,9 @@ export default function Alertas() {
                 </div>
               </div>
               <div className="flex gap-2 md:shrink-0">
-                {a.estado === 'nova' && <button className="btn" onClick={() => mudar(a.id, 'em_analise')}>Assumir análise</button>}
+                {a.estado === 'nova' && <button className="btn" onClick={() => void mudar(a.id, 'em_analise')}>Assumir análise</button>}
                 {a.estado !== 'encaminhada' && (
-                  <button className="btn btn-primary" onClick={() => mudar(a.id, 'encaminhada')}>
+                  <button className="btn btn-primary" onClick={() => void mudar(a.id, 'encaminhada')}>
                     <Send className="size-4" /> Encaminhar
                   </button>
                 )}
