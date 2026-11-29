@@ -69,7 +69,7 @@ function SidebarContent({ nav, movel, onNavigate }: { nav: NavGroup[]; movel: bo
           <div className="flex items-center gap-2 text-muted">
             <span className="size-1.5 rounded-full bg-ok" /> Serviços operacionais
           </div>
-          <div className="mt-1 text-[11px] text-muted/60">Demonstração · v0.1</div>
+          <div className="mt-1 text-[11px] text-muted/60">v0.1</div>
         </div>
       </div>
     </div>

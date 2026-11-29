@@ -7,7 +7,9 @@ $ref = 'vgunktktibperxpaphfj'
 
 if (-not $env:SUPABASE_ACCESS_TOKEN) {
   $s = Read-Host 'Cole o token (sbp_...). Nao aparece no ecra' -AsSecureString
-  $env:SUPABASE_ACCESS_TOKEN = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+  $tk = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s)).Trim()
+  if (-not $tk.StartsWith("sbp_")) { Write-Host "Token invalido: tem de comecar por sbp_ (nao e a chave anon)" -ForegroundColor Red; return }
+  $env:SUPABASE_ACCESS_TOKEN = $tk
 }
 
 if ($Ficheiro) {

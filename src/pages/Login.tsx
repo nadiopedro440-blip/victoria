@@ -1,18 +1,14 @@
 import { useState } from 'react'
 import { Fuel, ArrowRight } from 'lucide-react'
-import clsx from 'clsx'
-import { PERFIS, useAuth, type Perfil } from '@/lib/auth'
+import { useAuth } from '@/lib/auth'
 import LoginScene from '@/components/LoginScene'
-
-const ORDEM: Perfil[] = ['admin', 'regulador', 'operador', 'transportadora', 'fiscal']
 
 export default function Login() {
   const { entrar } = useAuth()
-  const [senha, setSenha] = useState('Victoria360#Demo')
+  const [email, setEmail] = useState('')
+  const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
   const [a, setA] = useState(false)
-  const [perfil, setPerfil] = useState<Perfil>('admin')
-  const email = `${perfil}@victoria360.ao`
 
   return (
     <div className="min-h-screen grid lg:grid-cols-[1.05fr_1fr]">
@@ -36,7 +32,7 @@ export default function Login() {
           </p>
         </div>
 
-        <div className="text-xs text-muted">Webtec Solution · Mavkele Soluções · Angola · 2026</div>
+        <div className="text-xs text-muted">Webtec Solution · Angola · 2026</div>
       </div>
 
       <div className="flex items-center justify-center p-6 sm:p-12 login-form-side">
@@ -44,6 +40,7 @@ export default function Login() {
           className="w-full max-w-md card p-7 sm:p-9"
           onSubmit={(e) => {
             e.preventDefault()
+            if (!email.trim() || !senha) { setErro('Indique o email e a palavra-passe.'); return }
             setErro('')
             setA(true)
             entrar(email, senha).then((m) => {
@@ -63,48 +60,22 @@ export default function Login() {
           <label className="block mt-8">
             <span className="text-xs font-medium text-muted">Correio electrónico</span>
             <input
-              value={email}
-              readOnly
+              type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)}
               className="mt-1.5 block w-full rounded-lg border border-line bg-elevated px-3.5 py-3 text-[14px] outline-none focus:border-brand"
             />
           </label>
           <label className="block mt-4">
             <span className="text-xs font-medium text-muted">Palavra-passe</span>
             <input
-              type="password"
-              value={senha} onChange={(e) => setSenha(e.target.value)}
+              type="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)}
               className="mt-1.5 block w-full rounded-lg border border-line bg-elevated px-3.5 py-3 text-[14px] outline-none focus:border-brand"
             />
           </label>
-
-          <div className="mt-6">
-            <div className="text-xs font-medium text-muted mb-2">Perfil de demonstração</div>
-            <div className="space-y-2">
-              {ORDEM.map((p) => (
-                <button
-                  type="button"
-                  key={p}
-                  onClick={() => setPerfil(p)}
-                  className={clsx(
-                    'w-full flex items-center justify-between rounded-lg border px-3.5 py-2.5 text-left transition-colors',
-                    perfil === p ? 'border-brand bg-brand/10' : 'border-line hover:bg-ink/[0.03]',
-                  )}
-                >
-                  <div>
-                    <div className="text-[13.5px] font-semibold">{PERFIS[p].label}</div>
-                    <div className="text-xs text-muted">{PERFIS[p].entidade}</div>
-                  </div>
-                  <span className={clsx('size-4 rounded-full border-2', perfil === p ? 'border-brand bg-brand' : 'border-line')} />
-                </button>
-              ))}
-            </div>
-          </div>
 
           {erro && <div className="mt-5 rounded-lg border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{erro}</div>}
           <button type="submit" disabled={a} className="btn btn-primary w-full mt-7 !py-3 !text-[14px]">
             Entrar <ArrowRight className="size-4" />
           </button>
-          <p className="mt-4 text-xs text-muted text-center">Ambiente de demonstração. Não é necessária palavra-passe real.</p>
         </form>
       </div>
     </div>
