@@ -3,7 +3,7 @@ param(
   [string]$Query
 )
 
-$ref = 'scwmoihxdycnmynwvbqd'
+$ref = 'vgunktktibperxpaphfj'
 
 if (-not $env:SUPABASE_ACCESS_TOKEN) {
   $s = Read-Host 'Cole o token (sbp_...). Nao aparece no ecra' -AsSecureString

@@ -31,7 +31,7 @@ const fmtData = (iso: string) =>
 
 export default function Manifestos() {
   const [lista, setLista] = useState<Manifesto[]>(ler)
-  const [tId, setTId] = useState(transportadoras[0].id)
+  const [tId, setTId] = useState(transportadoras[0]?.id ?? '')
   const [mat, setMat] = useState('')
   const [mot, setMot] = useState('')
   const [comb, setComb] = useState(combustiveis[0] ?? 'Gasóleo')

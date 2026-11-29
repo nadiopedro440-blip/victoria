@@ -12,14 +12,15 @@ import { ago } from '@/lib/format'
 
 interface Av { id: number; matricula: string; posto: string; min: number }
 
-const P = (i: number) => postos[Math.min(i, postos.length - 1)].codigo
+const P = (i: number) => postos[Math.min(i, postos.length - 1)]?.codigo ?? ''
 const coord = (codigo: string): LatLng => {
   const p = postos.find((x) => x.codigo === codigo) ?? postos[0]
+  if (!p) return [-8.84, 13.23]
   return [p.lat, p.lng]
 }
 const nomePosto = (codigo: string) => postos.find((p) => p.codigo === codigo)?.nome ?? codigo
 
-const INICIAIS: Av[] = [
+const iniciais = (): Av[] => [
   { id: 1, matricula: 'LD-41-27-AC', posto: P(0), min: 480 },
   { id: 2, matricula: 'LD-41-27-AC', posto: P(2), min: 20 },
   { id: 3, matricula: 'LD-18-90-FD', posto: P(0), min: 200 },
@@ -30,10 +31,10 @@ const INICIAIS: Av[] = [
 ]
 
 export default function Identidade() {
-  const [avs, setAvs] = useState<Av[]>(INICIAIS)
+  const [avs, setAvs] = useState<Av[]>(iniciais)
   const [velMax, setVelMax] = useState(100)
   const [mat, setMat] = useState('LD-52-48-JB')
-  const [posto, setPosto] = useState(postos[0].codigo)
+  const [posto, setPosto] = useState(postos[0]?.codigo ?? '')
   const [min, setMin] = useState(10)
   const [matV, setMatV] = useState('LD-41-27-AC')
   const [vin, setVin] = useState('')
