@@ -5,6 +5,7 @@ import { transportadoras, dispositivos, viaturas, motoristas } from '@/data/cada
 import { postos } from '@/data/mock'
 import { useDados } from '@/lib/dados'
 import * as A from '@/lib/acoes'
+import { useAuth } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 
 type Opcao = { v: string; l: string }
@@ -153,7 +154,9 @@ const campo = 'mt-1 block w-full rounded-lg border border-line bg-elevated px-3 
 
 export default function Registos() {
   useDados()
-  const [aba, setAba] = useState(DEFS[0]!.id)
+  const { user } = useAuth()
+  const DISPONIVEIS = user?.perfil === 'admin' ? DEFS : DEFS.filter((d) => d.id === 'operacao')
+  const [aba, setAba] = useState(DISPONIVEIS[0]!.id)
   const [vals, setVals] = useState<Record<string, string>>({})
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null)
   const [aEnviar, setAEnviar] = useState(false)
@@ -164,7 +167,7 @@ export default function Registos() {
       refrescar((n) => n + 1)
     })
   }, [aba])
-  const def = DEFS.find((d) => d.id === aba) ?? DEFS[0]!
+  const def = DISPONIVEIS.find((d) => d.id === aba) ?? DISPONIVEIS[0]!
 
   const mudar = (id: string) => { setAba(id); setVals({}); setMsg(null) }
 
@@ -187,7 +190,7 @@ export default function Registos() {
     <>
       <PageHeader title="Registos" subtitle="Criar transportadoras, viaturas, motoristas, dispositivos, postos, fiscais e perfis. Cada registo fica na auditoria." />
       <div className="flex flex-wrap gap-2 mb-4">
-        {DEFS.map((d) => (
+        {DISPONIVEIS.map((d) => (
           <button key={d.id} type="button" onClick={() => mudar(d.id)} className={d.id === aba ? 'btn btn-primary' : 'btn'}>{d.titulo}</button>
         ))}
       </div>

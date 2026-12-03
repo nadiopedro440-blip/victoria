@@ -66,7 +66,7 @@ export default function OperacaoDetalhe() {
         <div className="flex flex-wrap gap-2">
           
           
-          {op.estado === 'autorizada' && user && ['admin', 'operador', 'transportadora'].includes(user.perfil) && (
+          {op.estado === 'autorizada' && user && ['admin', 'operador'].includes(user.perfil) && (
             <button
               className="btn btn-primary"
               onClick={() => void autorizarPartida(op.id).then((r) => { if (!r.ok) window.alert(r.erro ?? 'Não foi possível autorizar a partida.') })}

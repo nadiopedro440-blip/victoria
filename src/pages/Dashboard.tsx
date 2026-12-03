@@ -65,7 +65,7 @@ export default function Dashboard() {
             >
               <Download className="size-4" /> Exportar
             </button>
-            <Link to="/manifestos" className="btn btn-primary"><Plus className="size-4" /> Nova operação</Link>
+            {user && ['admin', 'operador', 'transportadora'].includes(user.perfil) && <Link to="/registos" className="btn btn-primary"><Plus className="size-4" /> Nova operação</Link>}
           </>
         }
       />
