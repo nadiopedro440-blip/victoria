@@ -1,140 +1,71 @@
-/* ---------- tipografia ---------- */
-:root {
-  --font-sans: 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Bricolage Grotesque', 'Figtree', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
-}
-html {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
-}
 body { font-family: var(--font-sans); }
-h1, h2, h3, .text-3xl, .text-2xl, .tracking-tight {
-  font-family: var(--font-display);
-  letter-spacing: -0.02em;
-}
-main h2 { font-weight: 800; }
-header h1 { font-size: 17px; }
+h1, h2, h3, h4 { font-family: var(--font-sans); letter-spacing: -0.01em; }
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
 
-/* ---------- animações ---------- */
-@keyframes ui-enter {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: none; }
-}
 @keyframes ui-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes ui-pop {
-  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes ui-ping-ok {
-  0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.55); }
-  70%, 100% { box-shadow: 0 0 0 7px rgba(74, 222, 128, 0); }
-}
-@keyframes ui-ping-brand {
-  0% { box-shadow: 0 0 0 0 rgba(222, 82, 14, 0.55); }
-  70%, 100% { box-shadow: 0 0 0 8px rgba(222, 82, 14, 0); }
-}
+main > * { animation: ui-fade 0.2s ease; }
+.fixed.inset-0 > .absolute.inset-0 { animation: ui-fade 0.15s ease; }
+.fixed.inset-0 > .card.relative { animation: ui-fade 0.15s ease; box-shadow: 0 16px 40px -12px rgba(16, 24, 40, 0.28); }
+.ui-fade, .ui-pop { animation: ui-fade 0.15s ease; }
+@media (prefers-reduced-motion: reduce) { main > *, .ui-fade, .ui-pop, .fixed.inset-0 > * { animation: none !important; } }
 
-/* entrada das páginas: o fill-mode "backwards" não bloqueia o hover dos cartões */
-main > * { animation: ui-enter 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
-main > *:nth-child(2) { animation-delay: 0.06s; }
-main > *:nth-child(3) { animation-delay: 0.12s; }
-main > *:nth-child(4) { animation-delay: 0.18s; }
-main > *:nth-child(5) { animation-delay: 0.24s; }
-main > *:nth-child(n + 6) { animation-delay: 0.3s; }
+/* cartoes */
+.card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 10px; background-image: none; }
+.card-hover { transition: border-color 0.15s ease; }
+.card-hover:hover { border-color: #c9d0d9; }
 
-main .grid > .card,
-main .grid > article { animation: ui-enter 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
-main .grid > *:nth-child(1) { animation-delay: 0.08s; }
-main .grid > *:nth-child(2) { animation-delay: 0.13s; }
-main .grid > *:nth-child(3) { animation-delay: 0.18s; }
-main .grid > *:nth-child(4) { animation-delay: 0.23s; }
-main .grid > *:nth-child(5) { animation-delay: 0.28s; }
-main .grid > *:nth-child(6) { animation-delay: 0.33s; }
-main .grid > *:nth-child(n + 7) { animation-delay: 0.38s; }
+/* indicadores */
+.kpi-danger { border-left: 3px solid var(--color-danger); }
+.kpi-warn { border-left: 3px solid var(--color-warn); }
 
-/* janelas modais */
-.fixed.inset-0 > .absolute.inset-0 { animation: ui-fade 0.2s ease; backdrop-filter: blur(3px); }
-.fixed.inset-0 > .card.relative { animation: ui-pop 0.28s cubic-bezier(0.2, 0.7, 0.2, 1); }
-
-.ui-fade { animation: ui-fade 0.2s ease; }
-.ui-pop { animation: ui-pop 0.28s cubic-bezier(0.2, 0.7, 0.2, 1); }
-
-/* ---------- cabeçalho ---------- */
-header.sticky {
-  background: color-mix(in srgb, var(--color-canvas) 72%, transparent);
-  backdrop-filter: blur(14px) saturate(1.25);
-  -webkit-backdrop-filter: blur(14px) saturate(1.25);
-}
-header.sticky::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(222, 82, 14, 0.45), transparent);
-  opacity: 0.7;
-  pointer-events: none;
-}
-header button[aria-label^='Notifica'] span { animation: ui-ping-brand 2.2s ease-out infinite; }
-
-/* ---------- barra lateral ---------- */
-aside.theme-dark {
-  background:
-    radial-gradient(280px 220px at 0% 100%, rgba(255, 106, 31, 0.18), transparent 70%),
-    radial-gradient(240px 160px at 100% 0%, rgba(255, 106, 31, 0.07), transparent 70%),
-    linear-gradient(180deg, #241c16 0%, #17120e 100%);
-}
-aside .size-9.bg-brand {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14) inset, 0 6px 20px -4px rgba(255, 106, 31, 0.65);
-}
-aside nav a { position: relative; transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease; }
-aside nav a:hover { transform: translateX(2px); }
-aside nav a[aria-current='page'] {
-  background: linear-gradient(90deg, rgba(255, 106, 31, 0.22), rgba(255, 106, 31, 0.04));
-  box-shadow: inset 2px 0 0 var(--color-brand);
-  color: var(--color-ink);
-}
-aside nav a[aria-current='page'] svg { filter: drop-shadow(0 0 6px rgba(255, 106, 31, 0.55)); }
-aside nav > div > div:first-child {
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  font-size: 10px;
-}
-aside .bg-ok.rounded-full { animation: ui-ping-ok 2s ease-out infinite; }
-
-/* ---------- botões, foco e campos ---------- */
+/* botoes */
 .btn {
-  transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, filter 0.2s ease;
+  border-radius: 8px; font-weight: 500; font-size: 0.8125rem;
+  background: var(--color-surface); color: var(--color-ink); border: 1px solid var(--color-line);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
-.btn:not(.btn-primary):hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--color-brand) 45%, var(--color-line));
-}
-.btn:active:not(:disabled) { transform: translateY(1px) scale(0.985); }
-button:focus-visible,
-a:focus-visible,
-[role='switch']:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-brand) 70%, transparent);
-  outline-offset: 2px;
-}
-.bg-elevated:is(input, select, textarea):focus {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 18%, transparent);
-}
+.btn:hover:not(:disabled) { background: var(--color-elevated); border-color: #c9d0d9; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary { background: var(--color-brand); border-color: var(--color-brand); color: #fff; font-weight: 600; }
+.btn-primary:hover:not(:disabled) { background: var(--color-brand-strong); border-color: var(--color-brand-strong); }
 
-/* ---------- tabelas ---------- */
+/* campos e foco */
+input:focus, select:focus, textarea:focus {
+  outline: none; border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 15%, transparent);
+}
+button:focus-visible, a:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand) 65%, transparent); outline-offset: 2px; }
+
+/* badges: ponto colorido + texto */
+.badge {
+  gap: 0.4rem; padding: 0.125rem 0.55rem; border-radius: 999px;
+  font-size: 0.72rem; font-weight: 600; color: var(--color-ink);
+  background: color-mix(in srgb, var(--bc, var(--color-muted)) 9%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--bc, var(--color-muted)) 24%, var(--color-surface));
+}
+.badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--bc, var(--color-muted)); flex: none; }
+.badge-ok { --bc: var(--color-ok); }
+.badge-warn { --bc: var(--color-warn); }
+.badge-danger { --bc: var(--color-danger); }
+.badge-info { --bc: var(--color-info); }
+.badge-neutral { --bc: var(--color-muted); }
+
+/* tabelas */
 .card thead th {
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  font-size: 10.5px;
-  font-weight: 600;
+  background: var(--color-elevated); color: var(--color-muted);
+  font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0;
 }
-.card tbody tr { transition: background-color 0.15s ease; }
-.card tbody tr:hover { background: color-mix(in srgb, var(--color-brand) 6%, transparent); }
+.card tbody tr { transition: background-color 0.12s ease; }
+.card tbody tr:hover { background: color-mix(in srgb, var(--color-ink) 3%, transparent); }
 
-@media (prefers-reduced-motion: reduce) {
-  main > *, main .grid > *, .ui-fade, .ui-pop,
-  .fixed.inset-0 > *, aside .bg-ok, header button span { animation: none !important; }
-  aside nav a:hover { transform: none; }
+/* matricula */
+.plate { background: #f8f8f6; color: #111; border: 1.5px solid #222; border-radius: 4px; }
+
+/* login */
+.login-hero {
+  position: relative; overflow: hidden; border-right: 0;
+  background: radial-gradient(520px 360px at 12% 6%, rgba(255, 106, 31, 0.2), transparent 60%), #0d1014;
 }
+.login-hero > * { position: relative; z-index: 1; }
+.login-form-side { background: var(--color-canvas); }

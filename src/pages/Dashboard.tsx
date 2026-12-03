@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import PageHeader from '@/components/ui/PageHeader'
 import KpiCard from '@/components/ui/KpiCard'
 import Section from '@/components/ui/Section'
+import EstadoVazio from '@/components/ui/EstadoVazio'
 import { EstadoBadge, RiscoBadge } from '@/components/ui/Badges'
 import { alertas, distribuicaoRisco, operacoes, operacoesPorDia, postos, resumo } from '@/data/mock'
 import { transportadoras } from '@/data/cadastros'
@@ -135,7 +136,8 @@ export default function Dashboard() {
             </div>
           }
         >
-          <div className="h-[280px] -ml-3">
+          {operacoesPorDia.length === 0 && <EstadoVazio titulo="Ainda sem histórico" texto="O gráfico aparece quando houver operações registadas." />}
+          <div className={operacoesPorDia.length === 0 ? 'hidden' : 'h-[280px] -ml-3'}>
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={operacoesPorDia} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <defs>
@@ -207,6 +209,9 @@ export default function Dashboard() {
                 </tr>
               </thead>
               <tbody>
+                {emCurso.length === 0 && (
+                  <tr><td colSpan={6} className="px-5 py-10 text-center text-[13px] text-muted">Sem operações em curso.</td></tr>
+                )}
                 {emCurso.map((o) => (
                   <tr key={o.id} className="border-b border-line/70 last:border-0 transition-colors">
                     <td className="px-5 py-3">
@@ -247,6 +252,7 @@ export default function Dashboard() {
           bodyClassName="pt-3 pb-2"
         >
           <ul>
+            {alertas.length === 0 && <li className="px-5 py-8 text-center text-[13px] text-muted">Sem alertas abertos.</li>}
             {alertas.slice(0, 5).map((a) => (
               <li key={a.id} className="px-5 py-3 border-b border-line/70 last:border-0">
                 <div className="flex items-start justify-between gap-3">
@@ -275,6 +281,11 @@ export default function Dashboard() {
         right={<Link to="/postos" className="text-xs font-semibold text-brand hover:underline">Gerir postos</Link>}
       >
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {postos.length === 0 && (
+            <div className="sm:col-span-full">
+              <EstadoVazio titulo="Sem postos de controlo" texto="Registe o primeiro posto para o ver aqui." acao={{ label: 'Registar posto', to: '/registos' }} />
+            </div>
+          )}
           {postos.map((p) => (
             <div key={p.codigo} className="rounded-lg border border-line bg-elevated/50 p-4">
               <div className="flex items-start justify-between gap-3">

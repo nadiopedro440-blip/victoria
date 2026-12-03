@@ -10,6 +10,7 @@ import { dispositivoDe } from '@/data/cadastros'
 import { ago, litros } from '@/lib/format'
 import QrOperacao from '@/components/QrOperacao'
 import RelatorioViagem from '@/components/RelatorioViagem'
+import PistaOperacao from '@/components/PistaOperacao'
 import { useAuth } from '@/lib/auth'
 import { autorizarPartida } from '@/lib/acoes'
 
@@ -110,6 +111,8 @@ export default function OperacaoDetalhe() {
               <OperationsMap items={[op]} selectedId={op.id} postos={postos} fit className="h-full w-full" />
             </div>
           </Section>
+
+          <PistaOperacao id={op.id} />
 
           <RelatorioViagem id={op.id} />
 

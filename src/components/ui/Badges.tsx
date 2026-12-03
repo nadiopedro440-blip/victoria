@@ -24,10 +24,5 @@ export function EstadoBadge({ estado }: { estado: EstadoOperacao }) {
 
 export function RiscoBadge({ risco }: { risco: Risco }) {
   const r = riscoMap[risco]
-  return (
-    <span className={`badge ${r.cls}`}>
-      {risco === 'critico' && <span className="size-1.5 rounded-full bg-danger" />}
-      {r.label}
-    </span>
-  )
+  return <span className={`badge ${r.cls}`}>{r.label}</span>
 }
