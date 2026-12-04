@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { registarInspecao } from '@/lib/acoes'
 
-const ITENS = ['Tampas e compartimentos', 'Válvulas de descarga', 'Caixa de ferramentas', 'Espaço sob o chassis', 'Cabine', 'Atrelado ou reboque', 'Matrícula e documentos']
+const ITENS = ['Condutor confere com o motorista da operação', 'Tampas e compartimentos', 'Válvulas de descarga', 'Caixa de ferramentas', 'Espaço sob o chassis', 'Cabine', 'Atrelado ou reboque', 'Matrícula e documentos']
 type R = '' | 'ok' | 'irregular'
 const campo = 'block w-full rounded-lg border border-line bg-elevated px-3 py-2 text-[13px]'
 

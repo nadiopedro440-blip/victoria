@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { definirParametro } from '@/lib/acoes'
 
 const CAMPOS = [
+  { chave: 'desvio_km', label: 'Desvio da rota', hint: 'Distância à rota autorizada, medida por GPS, a partir da qual gera alerta', unit: 'km', min: 0.5, max: 20, step: 0.5 },
   { chave: 'tolerancia_peso_pct', label: 'Carga em trânsito', hint: 'Diferença aceite entre o peso de referência e o medido pelo dispositivo', unit: '%', min: 0.5, max: 50, step: 0.5 },
   { chave: 'tolerancia_massa_pct', label: 'Massa nas pesagens', hint: 'Diferença aceite entre a pesagem de saída e as dos postos e do destino', unit: '%', min: 0.5, max: 20, step: 0.5 },
   { chave: 'limite_travagem_g', label: 'Travagem brusca', hint: 'Desaceleração a partir da qual gera alerta', unit: 'g', min: 0.2, max: 1.5, step: 0.05 },

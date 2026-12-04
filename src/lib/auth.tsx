@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { supabase } from '@/lib/supabase'
 import { carregarDados, limparDados } from '@/lib/dados'
 
-export type Perfil = 'admin' | 'regulador' | 'operador' | 'transportadora' | 'fiscal' | 'instalacao' | 'policia' | 'antt'
+export type Perfil = 'admin' | 'regulador' | 'operador' | 'transportadora' | 'fiscal' | 'instalacao' | 'policia' | 'antt' | 'motorista'
 
 export interface Utilizador {
   nome: string
@@ -18,27 +18,29 @@ interface DefPerfil {
   acesso: string[] | '*'
 }
 
+// cada perfil so ve o que precisa para o seu trabalho (a seguranca real esta nas regras da base de dados)
 export const PERFIS: Record<Perfil, DefPerfil> = {
   admin: { label: 'Administrador central', nome: 'Administrador', entidade: 'Webtec Solution', inicio: '/', acesso: '*' },
   regulador: {
     label: 'Entidade reguladora', nome: 'Inspector Regulador', entidade: 'IRDP', inicio: '/',
-    acesso: ['/', '/mapa', '/operacoes', '/alertas', '/transportadoras', '/viaturas', '/motoristas', '/dispositivos', '/postos', '/fiscais', '/fiscalizacoes', '/relatorios', '/auditoria', '/consulta'],
+    acesso: ['/', '/mapa', '/operacoes', '/alertas', '/transportadoras', '/viaturas', '/fiscalizacoes', '/relatorios', '/auditoria', '/consulta'],
   },
   operador: {
     label: 'Operador da central', nome: 'Operador de Turno', entidade: 'Central de monitorização', inicio: '/',
-    acesso: ['/', '/mapa', '/operacoes', '/alertas', '/postos', '/dispositivos', '/relatorios', '/registos'],
+    acesso: ['/', '/mapa', '/operacoes', '/alertas', '/registos', '/trajetos', '/relatorios'],
   },
   transportadora: {
     label: 'Transportadora', nome: 'Gestor de Frota', entidade: 'Transportadora', inicio: '/',
-    acesso: ['/', '/operacoes', '/viaturas', '/motoristas', '/dispositivos', '/relatorios', '/registos'],
+    acesso: ['/', '/operacoes', '/viaturas', '/motoristas', '/locais', '/registos'],
+  },
+  fiscal: {
+    label: 'Fiscal', nome: 'Fiscal', entidade: 'IRDP', inicio: '/scanner',
+    acesso: ['/scanner', '/pesagens', '/alertas', '/fiscal'],
   },
   instalacao: { label: 'Instalação (origem/destino)', nome: 'Responsável da instalação', entidade: 'Instalação', inicio: '/pesagens', acesso: ['/pesagens', '/selos', '/operacoes'] },
   policia: { label: 'Polícia Nacional', nome: 'Agente', entidade: 'Polícia Nacional', inicio: '/consulta', acesso: ['/consulta'] },
   antt: { label: 'ANTT', nome: 'Técnico', entidade: 'ANTT', inicio: '/consulta', acesso: ['/consulta'] },
-  fiscal: {
-    label: 'Fiscal', nome: 'Fiscal', entidade: 'IRDP', inicio: '/scanner',
-    acesso: ['/scanner', '/pesagens', '/postos', '/fiscalizacoes', '/alertas', '/fiscal'],
-  },
+  motorista: { label: 'Motorista', nome: 'Motorista', entidade: 'Transportadora', inicio: '/viagem', acesso: ['/viagem'] },
 }
 
 export function podeAceder(perfil: Perfil, caminho: string): boolean {

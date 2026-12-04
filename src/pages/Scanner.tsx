@@ -185,7 +185,7 @@ if (t.startsWith('OP-')) {
                 {[
                   ['Viatura', `${viatura.marca} ${viatura.modelo} · ${viatura.ano}`],
                   ['Transportadora', op.transportadora],
-                  ['Motorista', op.motorista],
+                  ['Motorista', op.motoristaCarta ? ` · carta ` : op.motorista],
                   ['Carga declarada', `${op.combustivel} · ${litros(op.litros)}`],
                   ['Origem', op.origem],
                   ['Destino', op.destino],

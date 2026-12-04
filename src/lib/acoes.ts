@@ -169,3 +169,28 @@ export const pedirMotorista = (a: { nome: string; carta: string; categoria: stri
 
 export const decidirMotorista = (id: string, decisao: string) =>
   chamar<null>('decidir_motorista', { p_id: id, p_decisao: decisao })
+// ---- operacao real: locais, trajetos, motorista por viatura, conta ----
+export const registarLocal = (a: { nome: string; tipo: string; lat: number; lng: number; morada: string }) =>
+  chamar<string>('registar_local', { p_nome: a.nome, p_tipo: a.tipo, p_lat: a.lat, p_lng: a.lng, p_morada: a.morada })
+
+export const decidirLocal = (id: string, decisao: string) => chamar<null>('decidir_local', { p_id: id, p_decisao: decisao })
+
+export const registarTrajeto = (a: { nome: string; origem: string; destino: string; pontos: [number, number][] }) =>
+  chamar<string>('registar_trajeto', { p_nome: a.nome, p_origem: a.origem, p_destino: a.destino, p_pontos: a.pontos })
+
+export const atribuirMotorista = (matricula: string, motorista: string) =>
+  chamar<null>('atribuir_motorista', { p_matricula: matricula, p_motorista: motorista })
+
+export const ligarContaMotorista = (motorista: string, email: string) =>
+  chamar<null>('ligar_conta_motorista', { p_motorista: motorista, p_email: email })
+
+export const motoristaConfirmar = (operacao: string) => chamar<null>('motorista_confirmar', { p_operacao: operacao })
+
+export const criarOperacaoReal = (a: { matricula: string; combustivel: string; litros: number; origem: string; destino: string; rota: string }) =>
+  chamar<string>('criar_operacao_maquete', {
+    p_matricula: a.matricula, p_combustivel: a.combustivel, p_litros: a.litros,
+    p_origem_id: a.origem, p_destino_id: a.destino, p_rota: a.rota,
+  })
+
+export const criarContaAcesso = (a: { email: string; nome: string; perfil: string; senha: string; transportadora: string }) =>
+  chamar<string>('criar_utilizador', { p_email: a.email, p_nome: a.nome, p_perfil: a.perfil, p_senha: a.senha, p_transportadora: a.transportadora })

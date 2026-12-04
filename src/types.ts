@@ -29,6 +29,8 @@ export interface Operacao {
   pesoRefG?: number
   pesoAtualG?: number
   simulado?: boolean
+  motoristaConfirmou?: boolean
+  motoristaCarta?: string
 }
 
 export type TipoAlerta =

@@ -11,6 +11,7 @@ import { ago, litros } from '@/lib/format'
 import QrOperacao from '@/components/QrOperacao'
 import RelatorioViagem from '@/components/RelatorioViagem'
 import PistaOperacao from '@/components/PistaOperacao'
+import MapaViagem from '@/components/MapaViagem'
 import { useAuth } from '@/lib/auth'
 import { autorizarPartida } from '@/lib/acoes'
 
@@ -96,6 +97,7 @@ export default function OperacaoDetalhe() {
               </Campo>
               <Campo label="Origem">{op.origem}</Campo>
               <Campo label="Destino">{op.destino}</Campo>
+              <Campo label="Motorista confirmou"><span>{op.motoristaConfirmou ? 'Sim' : 'Não'}</span></Campo>
               <Campo label="QR da operação"><QrOperacao valor={op.id} tamanho={96} /></Campo>
               <Campo label="Postos validados"><span className="tnum">{op.postosValidados} de {op.postosTotal}</span></Campo>
               <Campo label="Carga de referência"><span className="tnum">{op.pesoRefG != null ? `${op.pesoRefG} g` : '—'}</span></Campo>
@@ -111,6 +113,8 @@ export default function OperacaoDetalhe() {
               <OperationsMap items={[op]} selectedId={op.id} postos={postos} fit className="h-full w-full" />
             </div>
           </Section>
+
+          <MapaViagem id={op.id} titulo="Trajeto" />
 
           <PistaOperacao id={op.id} />
 

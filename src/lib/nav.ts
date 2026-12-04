@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Map as MapIcon, Route as RouteIcon, BellRing,
   Building2, Truck, Users, Cpu, MapPin, ShieldCheck, ClipboardCheck, ScanLine,
-  FileText, ScrollText, Settings, Plus, Scale, QrCode, Search, UserCog, BadgeCheck,
+  FileText, ScrollText, Settings, Plus, Scale, QrCode, Search, UserCog, BadgeCheck, Flag, Navigation,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -20,19 +20,22 @@ export const NAV: NavGroup[] = [
   {
     title: 'Operação',
     items: [
-      { to: '/', label: 'Painel', icon: LayoutDashboard, description: 'Visão geral das operações, alertas e fiscalizações.' },
-      { to: '/mapa', label: 'Pista e postos', icon: MapIcon, description: 'Posição dos camiões nos pontos lidos e postos de controlo.' },
+      { to: '/', label: 'Painel', icon: LayoutDashboard, description: 'Visão geral das operações e dos alertas.' },
+      { to: '/viagem', label: 'A minha viagem', icon: Navigation, description: 'A sua operação, o trajeto e a confirmação como condutor.' },
+      { to: '/mapa', label: 'Mapa e pista', icon: MapIcon, description: 'Trajeto em tempo real e posição nos pontos lidos.' },
       { to: '/operacoes', label: 'Operações', icon: RouteIcon, description: 'Operações de transporte e relatório da viagem.' },
-      { to: '/alertas', label: 'Alertas e ocorrências', icon: BellRing, description: 'Anomalias detectadas e ocorrências em tratamento.' },
+      { to: '/alertas', label: 'Alertas', icon: BellRing, description: 'Anomalias detectadas e ocorrências em tratamento.' },
     ],
   },
   {
     title: 'Cadastros',
     items: [
       { to: '/transportadoras', label: 'Transportadoras', icon: Building2, description: 'Registo e licenciamento das transportadoras.' },
-      { to: '/viaturas', label: 'Viaturas', icon: Truck, description: 'Camiões-cisterna, matrícula, chassis e equipamento associado.' },
-      { to: '/motoristas', label: 'Motoristas', icon: Users, description: 'Motoristas autorizados e histórico de operações.' },
+      { to: '/viaturas', label: 'Viaturas', icon: Truck, description: 'Frota, estado do hardware e motorista de cada viatura.' },
+      { to: '/motoristas', label: 'Motoristas', icon: Users, description: 'Motoristas, viatura atribuída e conta de acesso.' },
       { to: '/dispositivos', label: 'Dispositivos', icon: Cpu, description: 'Equipamentos embarcados e firmware.' },
+      { to: '/locais', label: 'Locais', icon: Flag, description: 'Origens e destinos com localização no mapa.' },
+      { to: '/trajetos', label: 'Trajetos', icon: MapIcon, description: 'Rotas autorizadas desenhadas no mapa.' },
     ],
   },
   {
@@ -43,23 +46,23 @@ export const NAV: NavGroup[] = [
       { to: '/selos', label: 'Selos QR', icon: QrCode, description: 'Aplicação e consulta dos selos por operação.' },
       { to: '/postos', label: 'Postos de controlo', icon: MapPin, description: 'Postos fixos e estado operacional.' },
       { to: '/fiscais', label: 'Fiscais', icon: ShieldCheck, description: 'Agentes e responsabilidade.' },
-      { to: '/fiscalizacoes', label: 'Fiscalizações', icon: ClipboardCheck, description: 'Registos de fiscalização e autorização de continuidade.' },
+      { to: '/fiscalizacoes', label: 'Fiscalizações', icon: ClipboardCheck, description: 'Registos de fiscalização.' },
     ],
   },
   {
     title: 'Consulta',
     items: [
-      { to: '/consulta', label: 'Consulta', icon: Search, description: 'Consulta de operações por matrícula ou código. Cada consulta fica registada.' },
+      { to: '/consulta', label: 'Consulta', icon: Search, description: 'Consulta por matrícula ou código. Cada consulta fica registada.' },
     ],
   },
   {
     title: 'Sistema',
     items: [
+      { to: '/aprovacoes', label: 'Aprovações', icon: BadgeCheck, description: 'Aprovar viaturas e motoristas pedidos pelas transportadoras.' },
       { to: '/relatorios', label: 'Relatórios', icon: FileText, description: 'Relatórios operacionais.' },
       { to: '/auditoria', label: 'Auditoria', icon: ScrollText, description: 'Histórico de acções e consultas.' },
       { to: '/utilizadores', label: 'Utilizadores', icon: UserCog, description: 'Contas e perfis de acesso.' },
-      { to: '/aprovacoes', label: 'Aprovações', icon: BadgeCheck, description: 'Aprovar viaturas (depois de o hardware comunicar) e motoristas pedidos pelas transportadoras.' },
-      { to: '/registos', label: 'Registos', icon: Plus, description: 'Criar cadastros, rotas, pontos da pista, operações e chaves.' },
+      { to: '/registos', label: 'Registos', icon: Plus, description: 'Criar cadastros, operações, contas e chaves.' },
       { to: '/configuracoes', label: 'Configurações', icon: Settings, description: 'Tolerâncias e limites dos alertas.' },
     ],
   },

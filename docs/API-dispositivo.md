@@ -35,3 +35,8 @@ Resposta: `{"seguir": true|false, "estado": "...", "operacao": "...", "ponto": n
 - Enviar `p_simulado = true` só em demonstrações. Dados reais levam `false`.
 - Sem rede, guardar os eventos e enviá-los pela ordem em que aconteceram.
 - Se receber `erro` a dizer que o dispositivo ou a chave são inválidos, o dispositivo foi substituído ou revogado: pedir um novo código ao administrador.
+## 4. Posição GPS (a cada 2 a 5 segundos em viagem)
+
+`dispositivo_posicao`: `p_dispositivo`, `p_chave`, `p_lat`, `p_lng`, `p_vel` (km/h), `p_simulado`.
+
+Resposta: `{"ok": true, "fora_rota": false}`. A plataforma guarda o percurso, mede a distância à rota autorizada e marca a chegada ao destino (a menos de 300 m). Sem operação ativa, responde `{"erro": "sem operacao ativa"}`: guardar a posição e tentar mais tarde.

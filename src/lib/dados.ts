@@ -78,12 +78,14 @@ export async function carregarDados(silencioso = false): Promise<string | null> 
 
     const nomeTr = new Map<string, string>(tr.map((r) => [r.id, r.nome]))
     const nomeMt = new Map<string, string>(mo.map((r) => [r.id, r.nome]))
+    const cartaMt = new Map<string, string>(mo.map((r) => [r.id, r.carta]))
     const nomePo = new Map<string, string>(po.map((r) => [r.codigo, r.nome]))
     const fiscalPor = new Map<string, any>(fi.map((r) => [r.id, r]))
     const dispPorId = new Map<string, any>(di.map((r) => [r.id, r]))
     const comDisp = vi.filter((v) => v.dispositivo_id)
     const dispDaMatricula = new Map<string, string>(comDisp.map((v) => [v.matricula, v.dispositivo_id]))
     const matriculaDoDisp = new Map<string, string>(comDisp.map((v) => [v.dispositivo_id, v.matricula]))
+    const viaturaDoMotorista = new Map<string, string>(vi.filter((v) => v.motorista_id).map((v) => [v.motorista_id, v.matricula]))
 
     _definirCad({
       transportadoras: tr.map((r) => ({
@@ -94,10 +96,12 @@ export async function carregarDados(silencioso = false): Promise<string | null> 
         matricula: r.matricula, marca: r.marca, modelo: r.modelo, ano: r.ano, chassis: r.chassis,
         capacidade: r.capacidade, transportadora: nomeTr.get(r.transportadora_id) ?? '—',
         dispositivo: r.dispositivo_id ?? null,
+        aprovacao: r.aprovacao ?? 'ativa', motoristaId: r.motorista_id ?? null,
       })) as Viatura[],
       motoristas: mo.map((r) => ({
         id: r.id, nome: r.nome, carta: r.carta, categoria: r.categoria,
         transportadora: nomeTr.get(r.transportadora_id) ?? '—', estado: r.estado, operacoes: r.operacoes,
+        aprovacao: r.aprovacao ?? 'aprovado', viatura: viaturaDoMotorista.get(r.id) ?? null, contaLigada: Boolean(r.user_id),
       })) as Motorista[],
       dispositivos: di.map((r) => ({
         id: r.id, matricula: matriculaDoDisp.get(r.id) ?? '—', firmware: r.firmware,
@@ -129,6 +133,7 @@ export async function carregarDados(silencioso = false): Promise<string | null> 
         ...(r.peso_ref_g != null ? { pesoRefG: Number(r.peso_ref_g) } : {}),
         ...(r.peso_atual_g != null ? { pesoAtualG: Number(r.peso_atual_g) } : {}),
         simulado: Boolean(r.dados_simulados),
+        motoristaConfirmou: Boolean(r.motorista_confirmou_em), motoristaCarta: cartaMt.get(r.motorista_id) ?? '',
         ultimaComunicacaoMin: minAtras(dispPorId.get(dispDaMatricula.get(r.matricula) ?? '')?.ultima_comunicacao),
       })) as Operacao[],
       alertas: al.map((r) => ({

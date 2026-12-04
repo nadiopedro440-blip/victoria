@@ -6,10 +6,12 @@ export interface Transportadora {
 export interface Viatura {
   matricula: string; marca: string; modelo: string; ano: number
   chassis: string; capacidade: number; transportadora: string; dispositivo: string | null
+  aprovacao: string; motoristaId: string | null
 }
 export interface Motorista {
   id: string; nome: string; carta: string; categoria: string
   transportadora: string; estado: 'autorizado' | 'suspenso'; operacoes: number
+  aprovacao: string; viatura: string | null; contaLigada: boolean
 }
 export interface Dispositivo {
   id: string; matricula: string; firmware: string; ultimaComunicacaoMin: number

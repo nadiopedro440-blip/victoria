@@ -43,7 +43,7 @@ export default function PistaOperacao({ id }: { id: string }) {
     return { pts, d, n }
   }, [rel])
 
-  if (!rel) return null
+  if (!rel || rel.percurso.length === 0) return null
   const estado = rel.operacao.estado
   const atual = g ? (estado === 'concluida' ? g.n - 1 : Math.min(rel.operacao.ponto_atual, g.n - 1)) : 0
   const desvios = Array.from(new Set(rel.eventos.filter((e) => e.tipo === 'posto' && (e.detalhe ?? '').startsWith('Desvio')).map((e) => e.detalhe ?? '')))

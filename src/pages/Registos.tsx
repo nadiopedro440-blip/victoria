@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import PageHeader from '@/components/ui/PageHeader'
 import Section from '@/components/ui/Section'
-import { transportadoras, dispositivos, viaturas, motoristas } from '@/data/cadastros'
+import { transportadoras, dispositivos, viaturas } from '@/data/cadastros'
 import { postos } from '@/data/mock'
 import { useDados } from '@/lib/dados'
 import * as A from '@/lib/acoes'
@@ -9,7 +9,7 @@ import { useAuth } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 
 type Opcao = { v: string; l: string }
-interface Campo { k: string; label: string; tipo?: 'text' | 'number' | 'email'; sel?: () => Opcao[]; obrig?: boolean }
+interface Campo { k: string; label: string; tipo?: 'text' | 'number' | 'email' | 'password'; sel?: () => Opcao[]; obrig?: boolean }
 interface Def {
   id: string
   titulo: string
@@ -29,6 +29,7 @@ const optPerfil = (): Opcao[] => [
   { v: 'instalacao', l: 'Instalação (origem/destino)' },
   { v: 'policia', l: 'Polícia Nacional' },
   { v: 'antt', l: 'ANTT' },
+  { v: 'motorista', l: 'Motorista' },
 ]
 const num = (s: string | undefined) => Number((s ?? '').replace(',', '.'))
 
@@ -93,16 +94,18 @@ const BASE: Def[] = [
     campos: [
       { k: 'email', label: 'Email da conta', tipo: 'email', obrig: true }, { k: 'nome', label: 'Nome', obrig: true },
       { k: 'perfil', label: 'Perfil', sel: optPerfil, obrig: true },
-      { k: 'transportadora', label: 'Transportadora (se perfil transportadora)', sel: optTransp },
+      { k: 'transportadora', label: 'Transportadora (se perfil transportadora ou motorista)', sel: optTransp },
     ],
     enviar: (v) => A.atribuirPerfil({ email: v.email ?? '', nome: v.nome ?? '', perfil: v.perfil ?? '', transportadora: v.transportadora ?? '' }),
   },
 ]
 
 let ROTAS: Opcao[] = []
+let LOCAIS: Opcao[] = []
+const optLocal = (): Opcao[] => LOCAIS
 const optRota = (): Opcao[] => ROTAS
-const optViat = (): Opcao[] => viaturas.map((v) => ({ v: v.matricula, l: `${v.matricula} · ${v.transportadora}` }))
-const optMot = (): Opcao[] => motoristas.map((m) => ({ v: m.id, l: `${m.id} · ${m.nome} (${m.transportadora})` }))
+const optViat = (): Opcao[] => viaturas.filter((v) => v.aprovacao === 'ativa' && v.motoristaId).map((v) => ({ v: v.matricula, l: `${v.matricula} · ${v.transportadora}` }))
+
 const optTodosDisp = (): Opcao[] => dispositivos.map((d) => ({ v: d.id, l: d.matricula === '—' ? d.id : `${d.id} · ${d.matricula}` }))
 const optComb = (): Opcao[] => ['Gasolina', 'Gasóleo', 'Petróleo iluminante'].map((c) => ({ v: c, l: c }))
 const optTipoPonto = (): Opcao[] => [
@@ -134,13 +137,13 @@ const NOVOS: Def[] = [
   {
     id: 'operacao', titulo: 'Operação de transporte',
     campos: [
-      { k: 'matricula', label: 'Viatura', sel: optViat, obrig: true }, { k: 'motorista', label: 'Motorista', sel: optMot, obrig: true },
+      { k: 'matricula', label: 'Viatura (ativa, com motorista atribuído)', sel: optViat, obrig: true },
       { k: 'combustivel', label: 'Combustível', sel: optComb, obrig: true }, { k: 'litros', label: 'Quantidade declarada (litros)', tipo: 'number', obrig: true },
-      { k: 'origem', label: 'Origem', obrig: true }, { k: 'destino', label: 'Destino', obrig: true },
+      { k: 'origem', label: 'Origem (local aprovado)', sel: optLocal, obrig: true }, { k: 'destino', label: 'Destino (local aprovado)', sel: optLocal, obrig: true },
       { k: 'rota', label: 'Rota autorizada', sel: optRota, obrig: true },
     ],
-    enviar: (v) => A.criarOperacaoMaquete({
-      matricula: v.matricula ?? '', motorista: v.motorista ?? '', combustivel: v.combustivel ?? '', litros: num(v.litros),
+    enviar: (v) => A.criarOperacaoReal({
+      matricula: v.matricula ?? '', combustivel: v.combustivel ?? '', litros: num(v.litros),
       origem: v.origem ?? '', destino: v.destino ?? '', rota: v.rota ?? '',
     }),
   },
@@ -170,7 +173,20 @@ const PEDIDOS: Def[] = [
   },
 ]
 
-const DEFS: Def[] = [...BASE, ...NOVOS, ...PEDIDOS]
+const CONTA: Def[] = [
+  {
+    id: 'conta', titulo: 'Conta de acesso',
+    campos: [
+      { k: 'email', label: 'Email', tipo: 'email', obrig: true }, { k: 'nome', label: 'Nome', obrig: true },
+      { k: 'perfil', label: 'Perfil', sel: optPerfil, obrig: true },
+      { k: 'senha', label: 'Palavra-passe inicial (mínimo 10 caracteres)', tipo: 'password', obrig: true },
+      { k: 'transportadora', label: 'Transportadora (para transportadora e motorista)', sel: optTransp },
+    ],
+    enviar: (v) => A.criarContaAcesso({ email: v.email ?? '', nome: v.nome ?? '', perfil: v.perfil ?? '', senha: v.senha ?? '', transportadora: v.transportadora ?? '' }),
+  },
+]
+
+const DEFS: Def[] = [...BASE, ...NOVOS, ...PEDIDOS, ...CONTA]
 
 const textoOk = (id: string, d: unknown): string => {
   if (id === 'viatura_pedido' && d && typeof d === 'object') {
@@ -196,6 +212,12 @@ export default function Registos() {
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null)
   const [aEnviar, setAEnviar] = useState(false)
   const [, refrescar] = useState(0)
+  useEffect(() => {
+    void supabase.from('locais').select('id, nome').eq('aprovacao', 'aprovado').order('id').then(({ data }) => {
+      LOCAIS = (data ?? []).map((r: { id: string; nome: string }) => ({ v: r.id, l: `${r.id} · ${r.nome}` }))
+      refrescar((n) => n + 1)
+    })
+  }, [aba])
   useEffect(() => {
     void supabase.from('rota_modelos').select('id, nome').order('id').then(({ data }) => {
       ROTAS = (data ?? []).map((r: { id: string; nome: string }) => ({ v: r.id, l: `${r.id} · ${r.nome}` }))
