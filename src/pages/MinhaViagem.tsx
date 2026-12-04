@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircle2, MapPin } from 'lucide-react'
+import { MapPin, Play } from 'lucide-react'
 import PageHeader from '@/components/ui/PageHeader'
 import Section from '@/components/ui/Section'
 import EstadoVazio from '@/components/ui/EstadoVazio'
@@ -9,7 +9,7 @@ import { operacoes } from '@/data/mock'
 import { viaturas } from '@/data/cadastros'
 import { carregarDados, useDados } from '@/lib/dados'
 import { litros } from '@/lib/format'
-import { motoristaChegou, motoristaConfirmar, motoristaConfirmarEntrega } from '@/lib/acoes'
+import { motoristaChegou, motoristaConfirmarEntrega, motoristaIniciarViagem } from '@/lib/acoes'
 
 const posicao = () =>
   new Promise<{ lat: number; lng: number }>((res, rej) => {
@@ -29,14 +29,16 @@ export default function MinhaViagem() {
   const [codigo, setCodigo] = useState('')
   const [a, setA] = useState(false)
 
-  const confirmar = async () => {
+  const iniciar = async () => {
     if (!op) return
     setA(true); setMsg(null)
-    const r = await motoristaConfirmar(op.id)
+    try {
+      const p = await posicao()
+      const r = await motoristaIniciarViagem(op.id, p.lat, p.lng)
+      if (!r.ok) setMsg({ ok: false, t: r.erro ?? 'Não foi possível iniciar a viagem.' })
+      else { setMsg({ ok: true, t: 'Viagem iniciada. A transportadora foi notificada. Boa viagem!' }); await carregarDados(true) }
+    } catch (e) { setMsg({ ok: false, t: (e as Error).message }) }
     setA(false)
-    if (!r.ok) { setMsg({ ok: false, t: r.erro ?? 'Não foi possível confirmar.' }); return }
-    setMsg({ ok: true, t: 'Confirmado. Aguarde a autorização de partida do operador.' })
-    await carregarDados(true)
   }
 
   const cheguei = async () => {
@@ -88,14 +90,12 @@ export default function MinhaViagem() {
           <div><div className="text-xs text-muted">Carga</div><div className="mt-1 font-medium">{op.combustivel} · {litros(op.litros)}</div></div>
         </div>
 
-        {op.estado === 'autorizada' && !op.motoristaConfirmou && (
-          <div className="mt-5 rounded-lg border border-warn/40 bg-warn/10 p-4">
-            <div className="text-[13.5px] font-semibold">Confirme que é o condutor desta operação</div>
-            <p className="mt-1 text-xs text-muted">A partida só pode ser autorizada depois da sua confirmação.</p>
-            <button className="btn btn-primary mt-3 !py-3" disabled={a} onClick={() => void confirmar()}><CheckCircle2 className="size-4" /> Sou o condutor desta operação</button>
+        {op.estado === 'autorizada' && (
+          <div className="mt-5 rounded-lg border border-line bg-elevated/50 p-4">
+            <button className="btn btn-primary w-full !py-4 !text-[15px]" disabled={a} onClick={() => void iniciar()}><Play className="size-5" /> Iniciar viagem</button>
+            <p className="mt-3 text-xs text-muted">Ao iniciar, declara que é o condutor desta operação. Só funciona junto da origem, com o GPS do telemóvel ligado. A transportadora é notificada.</p>
           </div>
         )}
-        {op.estado === 'autorizada' && op.motoristaConfirmou && <div className="mt-5 flex items-center gap-2 text-[13px] text-ok"><CheckCircle2 className="size-4" /> Confirmado. A aguardar a autorização de partida.</div>}
 
         {emViagem && (
           <div className="mt-5">

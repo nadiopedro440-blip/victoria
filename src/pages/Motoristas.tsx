@@ -7,7 +7,7 @@ import Tag from '@/components/ui/Tag'
 import { motoristas, type Motorista } from '@/data/cadastros'
 import { useAuth } from '@/lib/auth'
 import { carregarDados, useDados } from '@/lib/dados'
-import { criarContaMotorista, decidirMotorista, redefinirSenhaMotorista } from '@/lib/acoes'
+import { criarContaMotorista, decidirMotorista, eliminarMotorista, redefinirSenhaMotorista } from '@/lib/acoes'
 import { gerarSenha } from '@/lib/senha'
 
 const campo = 'mt-1 block w-full rounded-lg border border-line bg-elevated px-3 py-2.5 text-[13px]'
@@ -44,6 +44,15 @@ export default function Motoristas() {
     setMsg(r.ok ? { ok: true, t: `Nova palavra-passe de ${m.nome}: ${nova} (copie agora; não volta a ser mostrada).` } : { ok: false, t: r.erro ?? 'Não foi possível redefinir.' })
   }
 
+  const eliminar = async (m: Motorista) => {
+    if (!window.confirm(`Eliminar o motorista ${m.nome}? A conta de acesso também é apagada. Isto não se pode desfazer.`)) return
+    setA(true); setMsg(null)
+    const r = await eliminarMotorista(m.id)
+    setA(false)
+    setMsg(r.ok ? { ok: true, t: `Motorista ${m.nome} eliminado.` } : { ok: false, t: r.erro ?? 'Não foi possível eliminar.' })
+    await carregarDados(true)
+  }
+
   const decidir = async (m: Motorista, d: string, texto: string) => {
     setA(true); setMsg(null)
     const r = await decidirMotorista(m.id, d)
@@ -73,6 +82,7 @@ export default function Motoristas() {
               {m.aprovacao === 'aprovado' && m.estado === 'autorizado' && <button className={btn} disabled={a} onClick={() => void decidir(m, 'suspender', 'suspenso')}>Suspender</button>}
               {m.aprovacao === 'aprovado' && m.estado === 'suspenso' && <button className={btn} disabled={a} onClick={() => void decidir(m, 'reativar', 'reativado')}>Reativar</button>}
               {m.contaLigada && <button className={btn} disabled={a} onClick={() => void redefinir(m)}>Redefinir palavra-passe</button>}
+              <button className={btn} disabled={a} onClick={() => void eliminar(m)}>Eliminar</button>
             </div>
           ),
         } as Column<Motorista>]

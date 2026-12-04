@@ -6,6 +6,7 @@ import { NAV, ALL_ITEMS, type NavGroup } from '@/lib/nav'
 import { PERFIS, podeAceder, useAuth } from '@/lib/auth'
 import CommandPalette from '@/components/CommandPalette'
 import ContaModal from '@/components/ContaModal'
+import NotificacoesSino from '@/components/NotificacoesSino'
 
 function Brand() {
   return (
@@ -142,6 +143,7 @@ export default function AppShell() {
               />
               <span className="kbd">Ctrl K</span>
             </div>
+            <NotificacoesSino />
             <Clock />
             <div className="flex items-center gap-2.5 pl-4 border-l border-line">
               <button type="button" onClick={() => setConta(true)} title="A minha conta" aria-label="A minha conta" className="size-8 rounded-full bg-elevated border border-line grid place-items-center text-[11px] font-semibold text-muted hover:border-brand">{iniciais}</button>

@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom'
 import PageHeader from '@/components/ui/PageHeader'
 import Section from '@/components/ui/Section'
 import MapaSelecao, { type Ponto } from '@/components/MapaSelecao'
+import TesteHardware from '@/components/TesteHardware'
 import { viaturas, dispositivos } from '@/data/cadastros'
 import { useDados } from '@/lib/dados'
 import { supabase } from '@/lib/supabase'
 import { criarOperacaoCompleta, registarLocal } from '@/lib/acoes'
 
-interface Local { id: string; nome: string; tipo: string; lat: number; lng: number }
+interface Local { id: string; nome: string; tipo: string; lat: number; lng: number; telefone?: string | null; contacto_nome?: string | null }
 interface Opcao { chave: string; fonte: 'guardada' | 'sugerida'; nome: string; km: number; min?: number; pontos: Ponto[]; rota?: string }
 
 const campo = 'mt-1 block w-full rounded-lg border border-line bg-elevated px-3 py-2.5 text-[13px]'
@@ -63,6 +64,9 @@ export default function NovaOperacao() {
   const [nTipo, setNTipo] = useState('cliente_final')
   const [nLat, setNLat] = useState('')
   const [nLng, setNLng] = useState('')
+  const [nContacto, setNContacto] = useState('')
+  const [nTel, setNTel] = useState('')
+  const [nNif, setNNif] = useState('')
   const [matricula, setMatricula] = useState('')
   const [combustivel, setCombustivel] = useState('Gasóleo')
   const [litros, setLitros] = useState('')
@@ -77,7 +81,7 @@ export default function NovaOperacao() {
 
   useEffect(() => {
     let vivo = true
-    void supabase.from('locais').select('id, nome, tipo, lat, lng').eq('aprovacao', 'aprovado').order('nome')
+    void supabase.from('locais').select('id, nome, tipo, lat, lng, telefone, contacto_nome').eq('aprovacao', 'aprovado').order('nome')
       .then(({ data }) => { if (vivo) setLocais((data ?? []) as Local[]) })
     return () => { vivo = false }
   }, [k])
@@ -128,16 +132,17 @@ export default function NovaOperacao() {
 
   const criarLocal = async () => {
     if (!novo) return
+    if (nTipo === 'cliente_final' && (!nContacto.trim() || !nTel.trim())) { setMsg({ ok: false, t: 'Indique a pessoa de contacto e o telefone do recetor.' }); return }
     if (!nNome.trim() || nLat === '' || nLng === '') { setMsg({ ok: false, t: 'Indique o nome e marque o ponto exacto no mapa.' }); return }
     setAEnviar(true)
     setMsg(null)
-    const r = await registarLocal({ nome: nNome, tipo: nTipo, lat: num(nLat), lng: num(nLng), morada: '' })
+    const r = await registarLocal({ nome: nNome, tipo: nTipo, lat: num(nLat), lng: num(nLng), morada: '', contacto: nContacto, telefone: nTel, nif: nNif })
     setAEnviar(false)
     if (!r.ok) { setMsg({ ok: false, t: r.erro ?? 'Não foi possível criar o local.' }); return }
     const id = String(r.dados)
     if (novo.para === 'origem') setOrigem(id)
     else setDestino(id)
-    setNovo(null); setNNome(''); setNLat(''); setNLng('')
+    setNovo(null); setNNome(''); setNLat(''); setNLng(''); setNContacto(''); setNTel(''); setNNif('')
     setK((x) => x + 1)
   }
 
@@ -194,11 +199,18 @@ export default function NovaOperacao() {
         {hwOff && <div className="mt-4 rounded-lg border border-warn/40 bg-warn/10 px-3.5 py-2.5 text-sm">O hardware desta viatura não está a comunicar. Pode criar a operação, mas ela segue com risco elevado.</div>}
       </Section>
 
+      {matricula && <TesteHardware matricula={matricula} />}
+
       <Section className="mb-4" title="Origem e destino" subtitle="Escreva para pesquisar os locais já criados, ou crie um novo no mapa">
         <div className="grid gap-4 sm:grid-cols-2">
           <Escolha label="Origem (terminal)" locais={locais} valor={origem} onEscolher={setOrigem} onNovo={(n) => { setNovo({ para: 'origem' }); setNNome(n); setNTipo('terminal') }} />
           <Escolha label="Destino (cliente final)" locais={locais.filter((l) => l.id !== origem)} valor={destino} onEscolher={setDestino} onNovo={(n) => { setNovo({ para: 'destino' }); setNNome(n); setNTipo('cliente_final') }} />
         </div>
+        {ld && (ld.tipo === 'cliente_final') && (
+          <p className={'mt-3 text-xs ' + (ld.telefone ? 'text-muted' : 'text-warn')}>
+            {ld.telefone ? `Recetor: ${ld.contacto_nome ?? '—'} · ${ld.telefone}. Recebe o link do código de entrega quando o camião chegar.` : 'Este cliente não tem telefone registado: o código de entrega não será enviado automaticamente.'}
+          </p>
+        )}
         {novo && (
           <div className="mt-4 rounded-lg border border-line bg-elevated/50 p-4">
             <div className="text-[13.5px] font-semibold mb-3">Novo local ({novo.para === 'origem' ? 'origem' : 'destino'})</div>
@@ -209,6 +221,13 @@ export default function NovaOperacao() {
                 <select className={campo} value={nTipo} onChange={(e) => setNTipo(e.target.value)}>{Object.entries(TIPOS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
               </label>
             </div>
+            {nTipo === 'cliente_final' && (
+              <div className="mt-3 grid gap-4 sm:grid-cols-3">
+                <label className="block"><span className="text-xs text-muted">Pessoa de contacto *</span><input className={campo} value={nContacto} onChange={(e) => setNContacto(e.target.value)} /></label>
+                <label className="block"><span className="text-xs text-muted">Telefone do recetor * (recebe o código)</span><input className={campo} inputMode="tel" placeholder="9xx xxx xxx" value={nTel} onChange={(e) => setNTel(e.target.value)} /></label>
+                <label className="block"><span className="text-xs text-muted">NIF</span><input className={campo} value={nNif} onChange={(e) => setNNif(e.target.value)} /></label>
+              </div>
+            )}
             <div className="mt-3"><MapaSelecao modo="ponto" valor={pontoNovo} onChange={(v) => { const p = v[0]; if (p) { setNLat(String(p[0])); setNLng(String(p[1])) } }} altura="h-[300px]" /></div>
             <div className="mt-3 flex flex-wrap gap-2">
               <button className="btn btn-primary" disabled={aEnviar} onClick={() => void criarLocal()}>Guardar local</button>

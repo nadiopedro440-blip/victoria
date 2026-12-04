@@ -170,8 +170,8 @@ export const pedirMotorista = (a: { nome: string; carta: string; categoria: stri
 export const decidirMotorista = (id: string, decisao: string) =>
   chamar<null>('decidir_motorista', { p_id: id, p_decisao: decisao })
 // ---- operacao real: locais, trajetos, motorista por viatura, conta ----
-export const registarLocal = (a: { nome: string; tipo: string; lat: number; lng: number; morada: string }) =>
-  chamar<string>('registar_local', { p_nome: a.nome, p_tipo: a.tipo, p_lat: a.lat, p_lng: a.lng, p_morada: a.morada })
+export const registarLocal = (a: { nome: string; tipo: string; lat: number; lng: number; morada: string; contacto?: string; telefone?: string; nif?: string }) =>
+  chamar<string>('registar_local', { p_nome: a.nome, p_tipo: a.tipo, p_lat: a.lat, p_lng: a.lng, p_morada: a.morada, p_contacto: a.contacto ?? '', p_telefone: a.telefone ?? '', p_nif: a.nif ?? '' })
 
 export const decidirLocal = (id: string, decisao: string) => chamar<null>('decidir_local', { p_id: id, p_decisao: decisao })
 
@@ -223,3 +223,8 @@ export const redefinirSenhaMotorista = (a: { motorista: string; senha: string })
 
 export const gerarLinkEntrega = (operacao: string, telefone: string) =>
   chamar<{ token: string; telefone: string | null }>('gerar_link_entrega', { p_operacao: operacao, p_telefone: telefone })
+// ---- eliminar motorista, iniciar viagem ----
+export const eliminarMotorista = (id: string) => chamar<null>('eliminar_motorista', { p_id: id })
+
+export const motoristaIniciarViagem = (operacao: string, lat: number, lng: number) =>
+  chamar<{ ok: boolean }>('motorista_iniciar_viagem', { p_operacao: operacao, p_lat: lat, p_lng: lng })

@@ -40,3 +40,8 @@ Resposta: `{"seguir": true|false, "estado": "...", "operacao": "...", "ponto": n
 `dispositivo_posicao`: `p_dispositivo`, `p_chave`, `p_lat`, `p_lng`, `p_vel` (km/h), `p_simulado`.
 
 Resposta: `{"ok": true, "fora_rota": false}`. A plataforma guarda o percurso, mede a distância à rota autorizada e marca a chegada ao destino (a menos de 300 m). Sem operação ativa, responde `{"erro": "sem operacao ativa"}`: guardar a posição e tentar mais tarde.
+## 5. Sinal de vida (a cada 10 a 15 segundos, ligado e emparelhado)
+
+`dispositivo_ping`: `p_dispositivo`, `p_chave`. Resposta: `{"ok": true}`.
+
+A plataforma usa-o para o botão "Testar comunicação" ao criar a operação e para detetar perda de comunicação. Sem sinal durante a viagem, abre-se um alerta de risco.

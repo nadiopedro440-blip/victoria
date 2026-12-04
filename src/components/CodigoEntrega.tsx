@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Copy, MessageSquare } from 'lucide-react'
 import Section from '@/components/ui/Section'
+import EstadoSms from '@/components/EstadoSms'
 import { gerarLinkEntrega, verCodigoEntrega } from '@/lib/acoes'
 import { useAuth } from '@/lib/auth'
 
@@ -63,6 +64,7 @@ export default function CodigoEntrega({ operacao, matricula }: { operacao: strin
         )}
       </div>
       {link && <p className="mt-3 text-xs text-muted break-all">{link}</p>}
+      <EstadoSms operacao={operacao} />
       <p className="mt-3 text-xs text-muted">O link vale 24 horas. Envie-o ao recetor, nunca ao motorista. Gerar um novo link invalida o anterior.</p>
 
       {central && (

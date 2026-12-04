@@ -9,7 +9,7 @@ import { useAuth } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 import { decidirLocal, registarLocal } from '@/lib/acoes'
 
-interface Local { id: string; nome: string; tipo: string; lat: number; lng: number; morada: string | null; transportadora_id: string | null; aprovacao: string }
+interface Local { id: string; nome: string; tipo: string; lat: number; lng: number; morada: string | null; transportadora_id: string | null; aprovacao: string; telefone?: string | null; contacto_nome?: string | null }
 const campo = 'mt-1 block w-full rounded-lg border border-line bg-elevated px-3 py-2.5 text-[13px]'
 const TIPOS: Record<string, string> = { terminal: 'Terminal de abastecimento', cliente_final: 'Cliente final' }
 const num = (s: string) => Number(s.replace(',', '.'))
@@ -20,6 +20,9 @@ export default function Locais() {
   const [nome, setNome] = useState('')
   const [tipo, setTipo] = useState('cliente_final')
   const [morada, setMorada] = useState('')
+  const [contacto, setContacto] = useState('')
+  const [telefone, setTelefone] = useState('')
+  const [nif, setNif] = useState('')
   const [lat, setLat] = useState('')
   const [lng, setLng] = useState('')
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null)
@@ -53,13 +56,14 @@ export default function Locais() {
   const registar = async () => {
     if (!nome.trim()) { setMsg({ ok: false, t: 'Indique o nome do local.' }); return }
     if (!valido) { setMsg({ ok: false, t: 'Clique no mapa para marcar a localização exacta.' }); return }
+    if (tipo === 'cliente_final' && (!contacto.trim() || !telefone.trim())) { setMsg({ ok: false, t: 'Indique a pessoa de contacto e o telefone do recetor.' }); return }
     setA(true)
     setMsg(null)
-    const r = await registarLocal({ nome, tipo, lat: num(lat), lng: num(lng), morada })
+    const r = await registarLocal({ nome, tipo, lat: num(lat), lng: num(lng), morada, contacto, telefone, nif })
     setA(false)
     if (!r.ok) { setMsg({ ok: false, t: r.erro ?? 'Não foi possível registar.' }); return }
     setMsg({ ok: true, t: admin ? `Local ${String(r.dados)} registado e aprovado.` : `Local ${String(r.dados)} registado. Já pode usá-lo nas operações.` })
-    setNome(''); setMorada(''); setLat(''); setLng('')
+    setNome(''); setMorada(''); setLat(''); setLng(''); setContacto(''); setTelefone(''); setNif('')
     setK((x) => x + 1)
   }
 
@@ -75,6 +79,7 @@ export default function Locais() {
     { header: 'Local', cell: (l) => <div><div className="font-semibold">{l.nome}</div><div className="text-[11.5px] text-muted font-mono">{l.id}</div></div> },
     { header: 'Tipo', cell: (l) => TIPOS[l.tipo] ?? l.tipo },
     { header: 'Coordenadas', cell: (l) => <span className="font-mono text-[12px] text-muted">{l.lat.toFixed(5)}, {l.lng.toFixed(5)}</span> },
+    { header: 'Contacto', cell: (l) => (l.telefone ? <div><div>{l.contacto_nome ?? '—'}</div><div className="text-[11.5px] text-muted font-mono">{l.telefone}</div></div> : <span className="text-muted">—</span>) },
     { header: 'Pertence a', cell: (l) => (l.transportadora_id ? transportadoras.find((t) => t.id === l.transportadora_id)?.nome ?? l.transportadora_id : 'Institucional') },
     { header: 'Estado', cell: (l) => <Tag tom={l.aprovacao === 'aprovado' ? 'ok' : l.aprovacao === 'pendente' ? 'warn' : 'danger'}>{l.aprovacao === 'aprovado' ? 'Aprovado' : l.aprovacao === 'pendente' ? 'Por aprovar' : 'Rejeitado'}</Tag> },
     ...(admin
@@ -103,6 +108,13 @@ export default function Locais() {
             </select>
           </label>
           <label className="block sm:col-span-2"><span className="text-xs text-muted">Morada ou referência</span><input className={campo} value={morada} onChange={(e) => setMorada(e.target.value)} /></label>
+          {tipo === 'cliente_final' && (
+            <>
+              <label className="block"><span className="text-xs text-muted">Pessoa de contacto *</span><input className={campo} value={contacto} onChange={(e) => setContacto(e.target.value)} /></label>
+              <label className="block"><span className="text-xs text-muted">Telefone do recetor * (recebe o código de entrega)</span><input className={campo} inputMode="tel" placeholder="9xx xxx xxx" value={telefone} onChange={(e) => setTelefone(e.target.value)} /></label>
+              <label className="block"><span className="text-xs text-muted">NIF</span><input className={campo} value={nif} onChange={(e) => setNif(e.target.value)} /></label>
+            </>
+          )}
           <label className="block"><span className="text-xs text-muted">Latitude *</span><input className={campo} inputMode="decimal" value={lat} onChange={(e) => setLat(e.target.value)} /></label>
           <label className="block"><span className="text-xs text-muted">Longitude *</span><input className={campo} inputMode="decimal" value={lng} onChange={(e) => setLng(e.target.value)} /></label>
         </div>
