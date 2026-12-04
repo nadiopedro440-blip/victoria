@@ -27,11 +27,11 @@ export const PERFIS: Record<Perfil, DefPerfil> = {
   },
   operador: {
     label: 'Operador da central', nome: 'Operador de Turno', entidade: 'Central de monitorização', inicio: '/',
-    acesso: ['/', '/mapa', '/operacoes', '/alertas', '/registos', '/trajetos', '/relatorios'],
+    acesso: ['/', '/mapa', '/operacoes', '/alertas', '/nova-operacao', '/trajetos', '/relatorios'],
   },
   transportadora: {
     label: 'Transportadora', nome: 'Gestor de Frota', entidade: 'Transportadora', inicio: '/',
-    acesso: ['/', '/operacoes', '/viaturas', '/motoristas', '/locais', '/registos'],
+    acesso: ['/', '/operacoes', '/viaturas', '/motoristas', '/locais', '/nova-operacao', '/registos'],
   },
   fiscal: {
     label: 'Fiscal', nome: 'Fiscal', entidade: 'IRDP', inicio: '/scanner',

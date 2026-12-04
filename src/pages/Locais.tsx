@@ -11,14 +11,14 @@ import { decidirLocal, registarLocal } from '@/lib/acoes'
 
 interface Local { id: string; nome: string; tipo: string; lat: number; lng: number; morada: string | null; transportadora_id: string | null; aprovacao: string }
 const campo = 'mt-1 block w-full rounded-lg border border-line bg-elevated px-3 py-2.5 text-[13px]'
-const TIPOS: Record<string, string> = { terminal: 'Terminal de carregamento', deposito: 'Depósito', posto_abastecimento: 'Posto de abastecimento', outro: 'Outro' }
+const TIPOS: Record<string, string> = { terminal: 'Terminal de abastecimento', cliente_final: 'Cliente final' }
 const num = (s: string) => Number(s.replace(',', '.'))
 
 export default function Locais() {
   const { user } = useAuth()
   const admin = user?.perfil === 'admin'
   const [nome, setNome] = useState('')
-  const [tipo, setTipo] = useState('deposito')
+  const [tipo, setTipo] = useState('cliente_final')
   const [morada, setMorada] = useState('')
   const [lat, setLat] = useState('')
   const [lng, setLng] = useState('')
@@ -58,7 +58,7 @@ export default function Locais() {
     const r = await registarLocal({ nome, tipo, lat: num(lat), lng: num(lng), morada })
     setA(false)
     if (!r.ok) { setMsg({ ok: false, t: r.erro ?? 'Não foi possível registar.' }); return }
-    setMsg({ ok: true, t: admin ? `Local ${String(r.dados)} registado e aprovado.` : `Local ${String(r.dados)} registado. Fica por aprovar pelo administrador.` })
+    setMsg({ ok: true, t: admin ? `Local ${String(r.dados)} registado e aprovado.` : `Local ${String(r.dados)} registado. Já pode usá-lo nas operações.` })
     setNome(''); setMorada(''); setLat(''); setLng('')
     setK((x) => x + 1)
   }
@@ -92,7 +92,7 @@ export default function Locais() {
 
   return (
     <>
-      <PageHeader title="Locais" subtitle="Origens e destinos com localização exacta no mapa. Os locais das transportadoras ficam por aprovar pelo administrador." />
+      <PageHeader title="Locais" subtitle="Origens e destinos com localização exacta no mapa. Cada transportadora cria e aprova os seus locais." />
       <Section className="mb-4" title="Novo local" subtitle="Clique no mapa no ponto exacto da entrada da instalação">
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block"><span className="text-xs text-muted">Nome *</span><input className={campo} value={nome} onChange={(e) => setNome(e.target.value)} /></label>

@@ -61,6 +61,7 @@ export function limparDados() {
 // devolve null se correu bem, ou a mensagem de erro
 export async function carregarDados(silencioso = false): Promise<string | null> {
   try {
+    await supabase.rpc('verificar_comunicacao')
     const [tr, vi, mo, di, fi, po, op, al, fz] = await Promise.all([
       ler('transportadoras', 'id', true),
       ler('viaturas', 'matricula', true),

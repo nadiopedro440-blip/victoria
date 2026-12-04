@@ -29,7 +29,7 @@ export default function Dashboard() {
       <PageHeader
         title="Painel"
         subtitle="Situação das operações de transporte e dos alertas."
-        actions={podeCriar ? <Link to="/registos" className="btn btn-primary"><Plus className="size-4" /> Nova operação</Link> : undefined}
+        actions={podeCriar ? <Link to="/nova-operacao" className="btn btn-primary"><Plus className="size-4" /> Nova operação</Link> : undefined}
       />
 
       {criticos.length > 0 && (

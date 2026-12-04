@@ -12,6 +12,7 @@ import QrOperacao from '@/components/QrOperacao'
 import RelatorioViagem from '@/components/RelatorioViagem'
 import PistaOperacao from '@/components/PistaOperacao'
 import MapaViagem from '@/components/MapaViagem'
+import CodigoEntrega from '@/components/CodigoEntrega'
 import { useAuth } from '@/lib/auth'
 import { autorizarPartida } from '@/lib/acoes'
 
@@ -115,6 +116,7 @@ export default function OperacaoDetalhe() {
           </Section>
 
           <MapaViagem id={op.id} titulo="Trajeto" />
+          {op.estado === 'em_descarga' && user && user.perfil !== 'motorista' && <CodigoEntrega operacao={op.id} />}
 
           <PistaOperacao id={op.id} />
 

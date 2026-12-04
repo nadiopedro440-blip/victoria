@@ -25,7 +25,7 @@ export default function PainelTransportadora() {
       <PageHeader
         title="Painel da transportadora"
         subtitle="As suas operações em tempo real."
-        actions={<Link to="/registos" className="btn btn-primary"><Plus className="size-4" /> Nova operação</Link>}
+        actions={<Link to="/nova-operacao" className="btn btn-primary"><Plus className="size-4" /> Nova operação</Link>}
       />
       <StatStrip
         items={[
@@ -39,7 +39,7 @@ export default function PainelTransportadora() {
         {atual ? (
           <MapaViagem id={atual} />
         ) : (
-          <section className="card"><EstadoVazio titulo="Sem operações em curso" texto="Crie uma operação para acompanhar o trajeto aqui." acao={{ label: 'Nova operação', to: '/registos' }} /></section>
+          <section className="card"><EstadoVazio titulo="Sem operações em curso" texto="Crie uma operação para acompanhar o trajeto aqui." acao={{ label: 'Nova operação', to: '/nova-operacao' }} /></section>
         )}
         <Section title={`Operações (${ativas.length})`} subtitle="Seleccione para ver o trajeto" bodyClassName="p-0">
           {ativas.length === 0 && <div className="px-5 py-8 text-center text-[13px] text-muted">Sem operações em curso.</div>}

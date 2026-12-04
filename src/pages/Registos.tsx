@@ -186,7 +186,7 @@ const CONTA: Def[] = [
   },
 ]
 
-const DEFS: Def[] = [...BASE, ...NOVOS, ...PEDIDOS, ...CONTA]
+const DEFS: Def[] = [...BASE, ...NOVOS.filter((d) => d.id !== 'operacao'), ...PEDIDOS, ...CONTA]
 
 const textoOk = (id: string, d: unknown): string => {
   if (id === 'viatura_pedido' && d && typeof d === 'object') {

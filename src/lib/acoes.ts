@@ -194,3 +194,23 @@ export const criarOperacaoReal = (a: { matricula: string; combustivel: string; l
 
 export const criarContaAcesso = (a: { email: string; nome: string; perfil: string; senha: string; transportadora: string }) =>
   chamar<string>('criar_utilizador', { p_email: a.email, p_nome: a.nome, p_perfil: a.perfil, p_senha: a.senha, p_transportadora: a.transportadora })
+// ---- autonomia total: operacao com rota escolhida, codigo de entrega ----
+export const criarOperacaoCompleta = (a: {
+  matricula: string; combustivel: string; litros: number; origem: string; destino: string
+  rota: string; trajeto: [number, number][] | null; nomeRota: string
+}) =>
+  chamar<{ id: string; hardware_ativo: boolean }>('criar_operacao_completa', {
+    p_matricula: a.matricula, p_combustivel: a.combustivel, p_litros: a.litros,
+    p_origem_id: a.origem, p_destino_id: a.destino, p_rota: a.rota, p_trajeto: a.trajeto, p_nome_rota: a.nomeRota,
+  })
+
+export const verCodigoEntrega = (operacao: string, regenerar = false) =>
+  chamar<{ codigo: string; tentativas: number }>('ver_codigo_entrega', { p_operacao: operacao, p_regenerar: regenerar })
+
+export const motoristaChegou = (operacao: string, lat: number, lng: number) =>
+  chamar<{ ok: boolean }>('motorista_chegou', { p_operacao: operacao, p_lat: lat, p_lng: lng })
+
+export const motoristaConfirmarEntrega = (operacao: string, codigo: string, lat: number, lng: number) =>
+  chamar<{ ok: boolean; erro?: string; alerta?: boolean }>('motorista_confirmar_entrega', {
+    p_operacao: operacao, p_codigo: codigo, p_lat: lat, p_lng: lng,
+  })
