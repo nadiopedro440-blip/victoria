@@ -116,7 +116,7 @@ export default function OperacaoDetalhe() {
           </Section>
 
           <MapaViagem id={op.id} titulo="Trajeto" />
-          {op.estado === 'em_descarga' && user && user.perfil !== 'motorista' && <CodigoEntrega operacao={op.id} />}
+          {op.estado === 'em_descarga' && user && ['admin', 'operador', 'transportadora'].includes(user.perfil) && <CodigoEntrega operacao={op.id} matricula={op.matricula} />}
 
           <PistaOperacao id={op.id} />
 

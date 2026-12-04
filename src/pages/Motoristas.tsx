@@ -7,39 +7,48 @@ import Tag from '@/components/ui/Tag'
 import { motoristas, type Motorista } from '@/data/cadastros'
 import { useAuth } from '@/lib/auth'
 import { carregarDados, useDados } from '@/lib/dados'
-import { decidirMotorista, ligarContaMotorista } from '@/lib/acoes'
+import { criarContaMotorista, decidirMotorista, redefinirSenhaMotorista } from '@/lib/acoes'
+import { gerarSenha } from '@/lib/senha'
 
 const campo = 'mt-1 block w-full rounded-lg border border-line bg-elevated px-3 py-2.5 text-[13px]'
+const btn = 'btn !py-1.5 !px-2.5 text-xs'
 
 export default function Motoristas() {
   useDados()
   const { user } = useAuth()
-  const admin = user?.perfil === 'admin'
-  const gere = admin || user?.perfil === 'transportadora'
+  const gere = user?.perfil === 'admin' || user?.perfil === 'transportadora'
   const [mot, setMot] = useState('')
   const [email, setEmail] = useState('')
+  const [senha, setSenha] = useState('')
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null)
   const [a, setA] = useState(false)
 
   const semConta = motoristas.filter((m) => m.aprovacao === 'aprovado' && !m.contaLigada)
 
-  const ligar = async () => {
-    if (!mot || !email.trim()) { setMsg({ ok: false, t: 'Seleccione o motorista e indique o email da conta.' }); return }
-    setA(true)
-    setMsg(null)
-    const r = await ligarContaMotorista(mot, email)
+  const criarConta = async () => {
+    if (!mot || !email.trim() || !senha) { setMsg({ ok: false, t: 'Seleccione o motorista e indique o email e a palavra-passe.' }); return }
+    setA(true); setMsg(null)
+    const r = await criarContaMotorista({ motorista: mot, email, senha })
     setA(false)
-    if (!r.ok) { setMsg({ ok: false, t: r.erro ?? 'Não foi possível ligar a conta.' }); return }
-    setMsg({ ok: true, t: 'Conta ligada. O motorista já pode entrar com o seu email.' })
-    setMot(''); setEmail('')
+    if (!r.ok) { setMsg({ ok: false, t: r.erro ?? 'Não foi possível criar a conta.' }); return }
+    setMsg({ ok: true, t: `Conta criada: ${String(r.dados)} · palavra-passe: ${senha} (copie agora; não volta a ser mostrada).` })
+    setMot(''); setEmail(''); setSenha('')
     await carregarDados(true)
   }
 
-  const decidir = async (m: Motorista, d: string) => {
-    setA(true)
+  const redefinir = async (m: Motorista) => {
+    const nova = gerarSenha()
+    setA(true); setMsg(null)
+    const r = await redefinirSenhaMotorista({ motorista: m.id, senha: nova })
+    setA(false)
+    setMsg(r.ok ? { ok: true, t: `Nova palavra-passe de ${m.nome}: ${nova} (copie agora; não volta a ser mostrada).` } : { ok: false, t: r.erro ?? 'Não foi possível redefinir.' })
+  }
+
+  const decidir = async (m: Motorista, d: string, texto: string) => {
+    setA(true); setMsg(null)
     const r = await decidirMotorista(m.id, d)
     setA(false)
-    setMsg(r.ok ? { ok: true, t: `Motorista ${m.nome}: ${d === 'suspender' ? 'suspenso' : 'reativado'}.` } : { ok: false, t: r.erro ?? 'Não foi possível concluir.' })
+    setMsg(r.ok ? { ok: true, t: `Motorista ${m.nome}: ${texto}.` } : { ok: false, t: r.erro ?? 'Não foi possível concluir.' })
     await carregarDados(true)
   }
 
@@ -47,21 +56,25 @@ export default function Motoristas() {
     { header: 'Motorista', cell: (m) => <div><div className="font-semibold">{m.nome}</div><div className="text-[11.5px] text-muted font-mono">{m.id}</div></div> },
     { header: 'Carta', cell: (m) => <span className="font-mono text-[12.5px]">{m.carta}</span> },
     { header: 'Viatura', cell: (m) => (m.viatura ? <span className="plate text-xs">{m.viatura}</span> : <span className="text-muted">Sem viatura</span>) },
-    { header: 'Conta', cell: (m) => <Tag tom={m.contaLigada ? 'ok' : 'neutral'}>{m.contaLigada ? 'Ligada' : 'Por ligar'}</Tag> },
+    { header: 'Conta', cell: (m) => <Tag tom={m.contaLigada ? 'ok' : 'neutral'}>{m.contaLigada ? 'Com acesso' : 'Sem conta'}</Tag> },
     {
       header: 'Estado',
       cell: (m) => m.aprovacao === 'pendente' ? <Tag tom="warn">Por aprovar</Tag>
         : m.aprovacao === 'rejeitado' ? <Tag tom="danger">Rejeitado</Tag>
         : <Tag tom={m.estado === 'autorizado' ? 'ok' : 'danger'}>{m.estado === 'autorizado' ? 'Autorizado' : 'Suspenso'}</Tag>,
     },
-    ...(admin
+    ...(gere
       ? [{
-          header: 'Controlo',
-          cell: (m: Motorista) => m.aprovacao === 'aprovado' && m.estado === 'autorizado'
-            ? <button className="btn !py-1.5 !px-2.5 text-xs" disabled={a} onClick={() => void decidir(m, 'suspender')}>Suspender</button>
-            : m.aprovacao === 'aprovado'
-              ? <button className="btn !py-1.5 !px-2.5 text-xs" disabled={a} onClick={() => void decidir(m, 'reativar')}>Reativar</button>
-              : null,
+          header: 'Acções',
+          cell: (m: Motorista) => (
+            <div className="flex flex-wrap gap-2">
+              {m.aprovacao === 'pendente' && <button className={btn + ' btn-primary'} disabled={a} onClick={() => void decidir(m, 'aprovar', 'aprovado')}>Aprovar</button>}
+              {m.aprovacao === 'pendente' && <button className={btn} disabled={a} onClick={() => void decidir(m, 'rejeitar', 'rejeitado')}>Rejeitar</button>}
+              {m.aprovacao === 'aprovado' && m.estado === 'autorizado' && <button className={btn} disabled={a} onClick={() => void decidir(m, 'suspender', 'suspenso')}>Suspender</button>}
+              {m.aprovacao === 'aprovado' && m.estado === 'suspenso' && <button className={btn} disabled={a} onClick={() => void decidir(m, 'reativar', 'reativado')}>Reativar</button>}
+              {m.contaLigada && <button className={btn} disabled={a} onClick={() => void redefinir(m)}>Redefinir palavra-passe</button>}
+            </div>
+          ),
         } as Column<Motorista>]
       : []),
   ]
@@ -73,12 +86,12 @@ export default function Motoristas() {
         items={[
           { label: 'Motoristas', value: motoristas.length },
           { label: 'Autorizados', value: motoristas.filter((m) => m.aprovacao === 'aprovado' && m.estado === 'autorizado').length },
-          { label: 'Por aprovar', value: motoristas.filter((m) => m.aprovacao === 'pendente').length, tone: 'warn' },
+          { label: 'Sem conta de acesso', value: semConta.length, tone: 'warn' },
         ]}
       />
       {gere && semConta.length > 0 && (
-        <Section className="mb-4" title="Ligar conta de acesso" subtitle="O administrador cria a conta (perfil motorista). Aqui liga-a ao motorista pelo email.">
-          <div className="grid gap-4 sm:grid-cols-3 items-end">
+        <Section className="mb-4" title="Criar conta de acesso" subtitle="O motorista entra com este email e esta palavra-passe e pode confirmar as suas operações no telemóvel.">
+          <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
               <span className="text-xs text-muted">Motorista</span>
               <select className={campo} value={mot} onChange={(e) => setMot(e.target.value)}>
@@ -86,12 +99,16 @@ export default function Motoristas() {
                 {semConta.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
               </select>
             </label>
-            <label className="block"><span className="text-xs text-muted">Email da conta</span><input className={campo} type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-            <div><button className="btn btn-primary" disabled={a} onClick={() => void ligar()}>Ligar conta</button></div>
+            <label className="block"><span className="text-xs text-muted">Email *</span><input className={campo} type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+            <label className="block sm:col-span-2">
+              <span className="text-xs text-muted">Palavra-passe inicial * (mínimo 10 caracteres)</span>
+              <div className="flex gap-2"><input className={campo} value={senha} onChange={(e) => setSenha(e.target.value)} /><button type="button" className="btn mt-1" onClick={() => setSenha(gerarSenha())}>Gerar</button></div>
+            </label>
           </div>
+          <div className="mt-4"><button className="btn btn-primary" disabled={a} onClick={() => void criarConta()}>Criar conta</button></div>
         </Section>
       )}
-      {msg && <div className={'mb-4 rounded-lg border px-3.5 py-2.5 text-sm ' + (msg.ok ? 'border-ok/30 bg-ok/10 text-ok' : 'border-danger/30 bg-danger/10 text-danger')}>{msg.t}</div>}
+      {msg && <div className={'mb-4 break-all rounded-lg border px-3.5 py-2.5 text-sm ' + (msg.ok ? 'border-ok/30 bg-ok/10 text-ok' : 'border-danger/30 bg-danger/10 text-danger')}>{msg.t}</div>}
       <DataTable
         rows={motoristas}
         columns={colunas}

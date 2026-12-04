@@ -193,7 +193,7 @@ const textoOk = (id: string, d: unknown): string => {
     const x = d as { matricula: string; dispositivo: string; codigo: string }
     return `Viatura ${x.matricula} registada. ID da unidade: ${x.dispositivo}. Código de emparelhamento: ${x.codigo} — copie-o agora, só aparece uma vez. A viatura fica ativa quando o hardware comunicar e o administrador aprovar.`
   }
-  if (id === 'motorista_pedido') return `Motorista ${String(d)} registado. Fica por aprovar pelo administrador.`
+  if (id === 'motorista_pedido') return `Motorista ${String(d)} registado e autorizado. Crie a conta de acesso em Motoristas.`
   return d ? `Registado: ${String(d)}` : 'Registado.'
 }
 const campo = 'mt-1 block w-full rounded-lg border border-line bg-elevated px-3 py-2.5 text-[13px] outline-none focus:border-brand'

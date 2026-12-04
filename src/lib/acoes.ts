@@ -214,3 +214,12 @@ export const motoristaConfirmarEntrega = (operacao: string, codigo: string, lat:
   chamar<{ ok: boolean; erro?: string; alerta?: boolean }>('motorista_confirmar_entrega', {
     p_operacao: operacao, p_codigo: codigo, p_lat: lat, p_lng: lng,
   })
+// ---- motoristas autonomos e link do recetor ----
+export const criarContaMotorista = (a: { motorista: string; email: string; senha: string }) =>
+  chamar<string>('criar_conta_motorista', { p_motorista: a.motorista, p_email: a.email, p_senha: a.senha })
+
+export const redefinirSenhaMotorista = (a: { motorista: string; senha: string }) =>
+  chamar<null>('redefinir_senha_motorista', { p_motorista: a.motorista, p_senha: a.senha })
+
+export const gerarLinkEntrega = (operacao: string, telefone: string) =>
+  chamar<{ token: string; telefone: string | null }>('gerar_link_entrega', { p_operacao: operacao, p_telefone: telefone })

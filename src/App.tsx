@@ -1,8 +1,9 @@
 import type { ComponentType } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import AppShell from '@/components/layout/AppShell'
 import Placeholder from '@/pages/Placeholder'
 import Login from '@/pages/Login'
+import EntregaPublica from '@/pages/EntregaPublica'
 import { ALL_ITEMS } from '@/lib/nav'
 import { PERFIS, podeAceder, useAuth } from '@/lib/auth'
 import { useDados } from '@/lib/dados'
@@ -41,6 +42,8 @@ const ROTAS: Record<string, string> = {
 export default function App() {
   const { user } = useAuth()
   useDados()
+  const { pathname } = useLocation()
+  if (pathname.startsWith('/entrega/')) return <EntregaPublica />
   if (!user) return <Login />
 
   const inicio = PERFIS[user.perfil].inicio
