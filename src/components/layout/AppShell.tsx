@@ -59,7 +59,7 @@ function SidebarContent({ nav, movel, onNavigate }: { nav: NavGroup[]; movel: bo
       <div className="px-4 py-3 border-t border-line text-xs space-y-3">
         {movel && (
           <Link to="/fiscal" onClick={onNavigate} className="btn w-full !justify-start">
-            <Smartphone className="size-4 text-brand" /> Vista móvel do Fiscal
+            <Smartphone className="size-4 text-brand" /> Abrir Scanner
           </Link>
         )}
         <div className="text-[11px] text-muted/60">v0.1</div>

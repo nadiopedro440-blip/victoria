@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { supabase } from '@/lib/supabase'
 import { carregarDados, limparDados } from '@/lib/dados'
 
-export type Perfil = 'admin' | 'regulador' | 'operador' | 'transportadora' | 'fiscal'
+export type Perfil = 'admin' | 'regulador' | 'operador' | 'transportadora' | 'fiscal' | 'instalacao' | 'policia' | 'antt'
 
 export interface Utilizador {
   nome: string
@@ -22,7 +22,7 @@ export const PERFIS: Record<Perfil, DefPerfil> = {
   admin: { label: 'Administrador central', nome: 'Administrador', entidade: 'Webtec Solution', inicio: '/', acesso: '*' },
   regulador: {
     label: 'Entidade reguladora', nome: 'Inspector Regulador', entidade: 'IRDP', inicio: '/',
-    acesso: ['/', '/mapa', '/operacoes', '/alertas', '/transportadoras', '/viaturas', '/motoristas', '/dispositivos', '/postos', '/fiscais', '/fiscalizacoes', '/relatorios', '/auditoria'],
+    acesso: ['/', '/mapa', '/operacoes', '/alertas', '/transportadoras', '/viaturas', '/motoristas', '/dispositivos', '/postos', '/fiscais', '/fiscalizacoes', '/relatorios', '/auditoria', '/consulta'],
   },
   operador: {
     label: 'Operador da central', nome: 'Operador de Turno', entidade: 'Central de monitorização', inicio: '/',
@@ -32,9 +32,12 @@ export const PERFIS: Record<Perfil, DefPerfil> = {
     label: 'Transportadora', nome: 'Gestor de Frota', entidade: 'Transportadora', inicio: '/',
     acesso: ['/', '/operacoes', '/viaturas', '/motoristas', '/dispositivos', '/relatorios', '/registos'],
   },
+  instalacao: { label: 'Instalação (origem/destino)', nome: 'Responsável da instalação', entidade: 'Instalação', inicio: '/pesagens', acesso: ['/pesagens', '/selos', '/operacoes'] },
+  policia: { label: 'Polícia Nacional', nome: 'Agente', entidade: 'Polícia Nacional', inicio: '/consulta', acesso: ['/consulta'] },
+  antt: { label: 'ANTT', nome: 'Técnico', entidade: 'ANTT', inicio: '/consulta', acesso: ['/consulta'] },
   fiscal: {
     label: 'Fiscal', nome: 'Fiscal', entidade: 'IRDP', inicio: '/scanner',
-    acesso: ['/scanner', '/postos', '/fiscalizacoes', '/alertas', '/fiscal'],
+    acesso: ['/scanner', '/pesagens', '/postos', '/fiscalizacoes', '/alertas', '/fiscal'],
   },
 }
 

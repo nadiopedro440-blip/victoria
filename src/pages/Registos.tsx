@@ -26,6 +26,9 @@ const optPerfil = (): Opcao[] => [
   { v: 'operador', l: 'Operador da central' },
   { v: 'transportadora', l: 'Transportadora' },
   { v: 'fiscal', l: 'Fiscal' },
+  { v: 'instalacao', l: 'Instalação (origem/destino)' },
+  { v: 'policia', l: 'Polícia Nacional' },
+  { v: 'antt', l: 'ANTT' },
 ]
 const num = (s: string | undefined) => Number((s ?? '').replace(',', '.'))
 

@@ -128,3 +128,27 @@ export const confirmarEntrega = (id: string, observacoes: string) =>
   chamar<{ alerta: boolean; diferenca_pct: number | null; litros_recebidos: number | null }>('confirmar_entrega', {
     p_operacao: id, p_observacoes: observacoes,
   })
+// ---- nucleo: pesagens, selos, inspecao, parametros, consultas ----
+export const registarPesagem = (a: { operacao: string; tipo: string; local: string; peso: number; obs: string }) =>
+  chamar<{ id: string; diferenca_pct: number | null; alerta: boolean }>('registar_pesagem', {
+    p_operacao: a.operacao, p_tipo: a.tipo, p_local: a.local, p_peso_kg: a.peso, p_obs: a.obs,
+  })
+
+export const aplicarSelos = (a: { operacao: string; pontos: string }) =>
+  chamar<{ codigo: string; ponto: string }[]>('aplicar_selos', { p_operacao: a.operacao, p_pontos: a.pontos })
+
+export const verificarSelo = (a: { codigo: string; resultado: 'intacto' | 'violado'; posto: string; obs: string }) =>
+  chamar<{ operacao: string; ponto: string; resultado: string }>('verificar_selo', {
+    p_codigo: a.codigo, p_resultado: a.resultado, p_posto: a.posto, p_obs: a.obs,
+  })
+
+export const registarInspecao = (a: { operacao: string; itens: { item: string; resultado: 'ok' | 'irregular' }[]; obs: string }) =>
+  chamar<{ id: number; conforme: boolean }>('registar_inspecao', { p_operacao: a.operacao, p_itens: a.itens, p_obs: a.obs })
+
+export const definirParametro = (chave: string, valor: number) =>
+  chamar<null>('definir_parametro', { p_chave: chave, p_valor: valor })
+
+export const consultarOperacao = (alvo: string) => chamar<unknown>('consultar_operacao', { p_alvo: alvo })
+
+export const listarActivas = () =>
+  chamar<{ id: string; matricula: string; estado: string; risco: string; origem: string; destino: string }[]>('listar_activas', {})

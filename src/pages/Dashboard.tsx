@@ -12,20 +12,21 @@ import { EstadoBadge, RiscoBadge } from '@/components/ui/Badges'
 import { alertas, distribuicaoRisco, operacoes, operacoesPorDia, postos, resumo } from '@/data/mock'
 import { transportadoras } from '@/data/cadastros'
 import { useAuth } from '@/lib/auth'
+import { useDados } from '@/lib/dados'
 import { exportCsv } from '@/lib/csv'
 import { ago, litros } from '@/lib/format'
 
-const emCurso = operacoes.filter((o) => o.estado !== 'concluida')
-const emTransito = emCurso.filter((o) => o.estado === 'em_transito').length
-const semComunicacao = operacoes.filter((o) => o.ultimaComunicacaoMin >= 15).length
-const anomaliasAbertas = alertas.length
-const criticos = alertas.filter((a) => a.risco === 'critico')
-const retidas = operacoes.filter((o) => o.estado === 'retida').length
-const totalRisco = distribuicaoRisco.reduce((s, d) => s + d.valor, 0)
-const postosFora = postos.filter((p) => p.estado !== 'ativo').length
-const licencasEmRisco = transportadoras.filter((t) => t.estado !== 'valida').length
-const serieConcluidas = operacoesPorDia.map((d) => d.concluidas)
-const serieAnomalias = operacoesPorDia.map((d) => d.anomalias)
+
+
+
+
+
+
+
+
+
+
+
 
 const tooltipStyle = {
   background: 'var(--color-elevated)',
@@ -43,6 +44,18 @@ const saudacao = () => {
 export default function Dashboard() {
   const { user } = useAuth()
   const primeiro = user?.nome.split(' ')[0] ?? ''
+  useDados()
+  const emCurso = operacoes.filter((o) => o.estado !== 'concluida')
+  const emTransito = emCurso.filter((o) => o.estado === 'em_transito').length
+  const semComunicacao = operacoes.filter((o) => o.ultimaComunicacaoMin >= 15).length
+  const anomaliasAbertas = alertas.length
+  const criticos = alertas.filter((a) => a.risco === 'critico')
+  const retidas = operacoes.filter((o) => o.estado === 'retida').length
+  const totalRisco = distribuicaoRisco.reduce((s, d) => s + d.valor, 0)
+  const postosFora = postos.filter((p) => p.estado !== 'ativo').length
+  const licencasEmRisco = transportadoras.filter((t) => t.estado !== 'valida').length
+  const serieConcluidas = operacoesPorDia.map((d) => d.concluidas)
+  const serieAnomalias = operacoesPorDia.map((d) => d.anomalias)
 
   return (
     <>

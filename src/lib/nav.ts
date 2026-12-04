@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Map as MapIcon, Route as RouteIcon, BellRing,
   Building2, Truck, Users, Cpu, MapPin, ShieldCheck, ClipboardCheck, ScanLine,
-  FileText, ScrollText, Settings, FileCheck, Plus, UserPlus,
+  FileText, ScrollText, Settings, Plus, Scale, QrCode, Search, UserCog,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -20,9 +20,9 @@ export const NAV: NavGroup[] = [
   {
     title: 'Operação',
     items: [
-      { to: '/', label: 'Painel', icon: LayoutDashboard, description: 'Visão geral das operações, alertas e fiscalizações em tempo real.' },
-      { to: '/mapa', label: 'Mapa operacional', icon: MapIcon, description: 'Viaturas, percursos autorizados, postos de controlo e anomalias.' },
-      { to: '/operacoes', label: 'Operações', icon: RouteIcon, description: 'Operações de transporte, manifestos digitais e linha temporal.' },
+      { to: '/', label: 'Painel', icon: LayoutDashboard, description: 'Visão geral das operações, alertas e fiscalizações.' },
+      { to: '/mapa', label: 'Pista e postos', icon: MapIcon, description: 'Posição dos camiões nos pontos lidos e postos de controlo.' },
+      { to: '/operacoes', label: 'Operações', icon: RouteIcon, description: 'Operações de transporte e relatório da viagem.' },
       { to: '/alertas', label: 'Alertas e ocorrências', icon: BellRing, description: 'Anomalias detectadas e ocorrências em tratamento.' },
     ],
   },
@@ -32,32 +32,34 @@ export const NAV: NavGroup[] = [
       { to: '/transportadoras', label: 'Transportadoras', icon: Building2, description: 'Registo e licenciamento das transportadoras.' },
       { to: '/viaturas', label: 'Viaturas', icon: Truck, description: 'Camiões-cisterna, matrícula, chassis e equipamento associado.' },
       { to: '/motoristas', label: 'Motoristas', icon: Users, description: 'Motoristas autorizados e histórico de operações.' },
-      { to: '/dispositivos', label: 'Dispositivos IoT', icon: Cpu, description: 'Equipamentos embarcados, firmware e integridade.' },
+      { to: '/dispositivos', label: 'Dispositivos', icon: Cpu, description: 'Equipamentos embarcados e firmware.' },
     ],
   },
   {
     title: 'Fiscalização',
     items: [
-      { to: '/scanner', label: 'Scanner de matrícula', icon: ScanLine, description: 'Consulta de matrícula, verificação da operação e autorização de continuidade.' },
-      { to: '/postos', label: 'Postos de controlo', icon: MapPin, description: 'Postos fixos, raio de validação e estado operacional.' },
-      { to: '/fiscais', label: 'Fiscais', icon: ShieldCheck, description: 'Agentes, turnos, permissões e responsabilidade.' },
+      { to: '/scanner', label: 'Scanner', icon: ScanLine, description: 'QR da operação ou matrícula, selos, inspecção e autorização.' },
+      { to: '/pesagens', label: 'Pesagens', icon: Scale, description: 'Pesagem de saída, de posto e de destino.' },
+      { to: '/selos', label: 'Selos QR', icon: QrCode, description: 'Aplicação e consulta dos selos por operação.' },
+      { to: '/postos', label: 'Postos de controlo', icon: MapPin, description: 'Postos fixos e estado operacional.' },
+      { to: '/fiscais', label: 'Fiscais', icon: ShieldCheck, description: 'Agentes e responsabilidade.' },
       { to: '/fiscalizacoes', label: 'Fiscalizações', icon: ClipboardCheck, description: 'Registos de fiscalização e autorização de continuidade.' },
     ],
   },
   {
-    title: 'Documentos',
+    title: 'Consulta',
     items: [
-      { to: '/manifestos', label: 'Manifestos digitais', icon: FileCheck, description: 'Emissão e verificação de manifestos com selo SHA-256.' },
+      { to: '/consulta', label: 'Consulta', icon: Search, description: 'Consulta de operações por matrícula ou código. Cada consulta fica registada.' },
     ],
   },
   {
     title: 'Sistema',
     items: [
-      { to: '/relatorios', label: 'Relatórios', icon: FileText, description: 'Relatórios operacionais e de conciliação.' },
-      { to: '/auditoria', label: 'Auditoria', icon: ScrollText, description: 'Histórico imutável de acções e decisões.' },
-      { to: '/registos', label: 'Registos', icon: Plus, description: 'Criar transportadoras, viaturas, motoristas, dispositivos, postos, fiscais e perfis.' },
-      { to: '/utilizadores', label: 'Utilizadores', icon: UserPlus, description: 'Criar contas de acesso e atribuir perfis.' },
-      { to: '/configuracoes', label: 'Configurações', icon: Settings, description: 'Utilizadores, perfis, tolerâncias e parâmetros.' },
+      { to: '/relatorios', label: 'Relatórios', icon: FileText, description: 'Relatórios operacionais.' },
+      { to: '/auditoria', label: 'Auditoria', icon: ScrollText, description: 'Histórico de acções e consultas.' },
+      { to: '/utilizadores', label: 'Utilizadores', icon: UserCog, description: 'Contas e perfis de acesso.' },
+      { to: '/registos', label: 'Registos', icon: Plus, description: 'Criar cadastros, rotas, pontos da pista, operações e chaves.' },
+      { to: '/configuracoes', label: 'Configurações', icon: Settings, description: 'Tolerâncias e limites dos alertas.' },
     ],
   },
 ]

@@ -5,6 +5,8 @@ import PageHeader from '@/components/ui/PageHeader'
 import Section from '@/components/ui/Section'
 import Tag from '@/components/ui/Tag'
 import QrLeitor from '@/components/QrLeitor'
+import VerificarSelo from '@/components/VerificarSelo'
+import ChecklistInspecao from '@/components/ChecklistInspecao'
 import { EstadoBadge, RiscoBadge } from '@/components/ui/Badges'
 import { alertas, operacoes, postos } from '@/data/mock'
 import { dispositivoDe, viaturas } from '@/data/cadastros'
@@ -27,6 +29,7 @@ export default function Scanner() {
   const [viaQr, setViaQr] = useState(false)
   const [confirmado, setConfirmado] = useState(false)
   const [lerQr, setLerQr] = useState(false)
+  const [seloCodigo, setSeloCodigo] = useState<string | null>(null)
   const [fixo, setFixo] = useState('')
   const [posto, setPosto] = useState('')
   const [obs, setObs] = useState('')
@@ -50,7 +53,14 @@ export default function Scanner() {
     setSucesso(null)
     setObs('')
     setConfirmado(false)
-    if (t.startsWith('OP-')) {
+        if (t.startsWith('S-')) {
+      setSeloCodigo(t)
+      setConsulta(null)
+      setEntrada(t)
+      return
+    }
+    setSeloCodigo(null)
+if (t.startsWith('OP-')) {
       const o = operacoes.find((x) => x.id === t)
       if (!o) { setConsulta(null); setMsg(`Operação não encontrada: ${t}`); return }
       setEntrada(o.matricula)
@@ -123,7 +133,8 @@ export default function Scanner() {
             {sucesso && <div className="mt-4 rounded-lg border border-ok/30 bg-ok/10 px-3.5 py-2.5 text-sm text-ok">{sucesso}</div>}
           </Section>
 
-          {estado === 'nao_registada' && (
+                    {seloCodigo && <VerificarSelo codigo={seloCodigo} posto={postoSel} onFim={() => setSeloCodigo(null)} />}
+{estado === 'nao_registada' && (
             <section className="card border-danger/50 p-6">
               <div className="flex items-start gap-4">
                 <div className="size-12 rounded-xl bg-danger/15 text-danger grid place-items-center shrink-0"><OctagonX className="size-6" /></div>
@@ -265,6 +276,7 @@ export default function Scanner() {
                 )}
                 {erro}
                 <p className="mt-3 text-xs text-muted">A decisão é gravada com o utilizador autenticado, o posto e a hora, e não pode ser alterada.</p>
+                {op.estado !== 'em_descarga' && <ChecklistInspecao key={op.id} operacao={op.id} />}
               </div>
             </Section>
           )}

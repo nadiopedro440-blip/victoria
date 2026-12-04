@@ -1,166 +1,66 @@
 import { useEffect, useState } from 'react'
-import { Hammer, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react'
 import PageHeader from '@/components/ui/PageHeader'
-import Tag from '@/components/ui/Tag'
+import Section from '@/components/ui/Section'
+import DataTable, { type Column } from '@/components/ui/DataTable'
+import { supabase } from '@/lib/supabase'
 
-function hashSimples(t: string): string {
-  let out = ''
-  for (let s = 0; s < 8; s++) {
-    let h = 2166136261 ^ (s * 16777619)
-    for (let i = 0; i < t.length; i++) {
-      h ^= t.charCodeAt(i)
-      h = Math.imul(h, 16777619)
-    }
-    out += (h >>> 0).toString(16).padStart(8, '0')
-  }
-  return out
+type Linha = Record<string, unknown> & { _k: string }
+const t = (v: unknown) => (v == null ? '' : String(v))
+const quando = (l: Linha) => t(l.criado_em ?? l.created_at ?? l.hora ?? l.ts ?? l.momento)
+const fmt = (s: string) => {
+  const d = new Date(s)
+  return Number.isNaN(d.getTime())
+    ? s
+    : new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Africa/Luanda' }).format(d)
 }
-
-async function sha256(texto: string): Promise<string> {
-  if (globalThis.crypto?.subtle) {
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto))
-    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('')
-  }
-  return hashSimples(texto)
-}
-
-interface Corpo { hora: string; ator: string; acao: string; detalhe: string }
-interface Registo extends Corpo { id: number; prev: string; hash: string }
-
-const GENESIS = '0'.repeat(64)
-
-const BASE: Corpo[] = [
-  { hora: '04 Nov · 06:10', ator: 'Kwanza Cargas', acao: 'Operação criada', detalhe: 'OP-2026-0412 · LD-41-27-AC' },
-  { hora: '04 Nov · 06:48', ator: 'Terminal de Luanda', acao: 'Carregamento validado', detalhe: 'OP-2026-0412 · 30 000 L Gasóleo' },
-  { hora: '04 Nov · 07:05', ator: 'DV-1001', acao: 'Saída da origem', detalhe: 'Monitorização iniciada' },
-  { hora: '04 Nov · 07:52', ator: 'Sara Mendes (IRDP)', acao: 'Continuação autorizada', detalhe: 'RF-100231 · PC-001 · LD-41-27-AC' },
-  { hora: '04 Nov · 07:31', ator: 'Teresa Bento (IRDP)', acao: 'Aprovada com observação', detalhe: 'RF-100232 · PC-001 · LD-18-90-FD' },
-  { hora: '04 Nov · 06:58', ator: 'Rui Cardoso (ANTT)', acao: 'Viatura retida', detalhe: 'RF-100234 · PC-004 · HU-22-14-MN' },
-  { hora: '04 Nov · 08:14', ator: 'Helena Baptista (ANTT)', acao: 'Continuação autorizada', detalhe: 'RF-100233 · PC-003 · BA-07-33-KL' },
-  { hora: '04 Nov · 08:31', ator: 'Administrador', acao: 'Alerta encaminhado', detalhe: 'AL-0929 · autoridade competente' },
-]
-
-async function construir(): Promise<Registo[]> {
-  const out: Registo[] = []
-  let prev = GENESIS
-  for (let i = 0; i < BASE.length; i++) {
-    const hash = await sha256(prev + JSON.stringify(BASE[i]))
-    out.push({ id: i + 1, ...BASE[i], prev, hash })
-    prev = hash
-  }
-  return out
-}
-
-async function verificar(regs: Registo[]): Promise<number | null> {
-  let prev = GENESIS
-  for (const r of regs) {
-    const corpo: Corpo = { hora: r.hora, ator: r.ator, acao: r.acao, detalhe: r.detalhe }
-    if (r.prev !== prev) return r.id
-    if ((await sha256(r.prev + JSON.stringify(corpo))) !== r.hash) return r.id
-    prev = r.hash
-  }
-  return null
-}
+const comChave = (rows: Record<string, unknown>[]): Linha[] => rows.map((r, i) => ({ ...r, _k: String(r.id ?? i) }))
 
 export default function Auditoria() {
-  const [regs, setRegs] = useState<Registo[]>([])
-  const [falha, setFalha] = useState<number | null | undefined>(undefined)
-  const [busy, setBusy] = useState(false)
+  const [regs, setRegs] = useState<Linha[]>([])
+  const [cons, setCons] = useState<Linha[]>([])
+  const [erro, setErro] = useState('')
 
   useEffect(() => {
-    construir().then(setRegs)
+    let vivo = true
+    void supabase.from('auditoria').select('*').limit(1000).then(({ data, error }) => {
+      if (!vivo) return
+      if (error) { setErro(error.message); return }
+      const l = comChave((data ?? []) as Record<string, unknown>[])
+      l.sort((a, b) => Date.parse(quando(b)) - Date.parse(quando(a)) || Number(b.id ?? 0) - Number(a.id ?? 0))
+      setRegs(l)
+    })
+    void supabase.from('consultas').select('*').order('criado_em', { ascending: false }).limit(300).then(({ data }) => {
+      if (vivo) setCons(comChave((data ?? []) as Record<string, unknown>[]))
+    })
+    return () => { vivo = false }
   }, [])
 
-  const correr = async () => {
-    setBusy(true)
-    setFalha(await verificar(regs))
-    setBusy(false)
-  }
-
-  const adulterar = () => {
-    setRegs((rs) => rs.map((r) => (r.id === 4 ? { ...r, detalhe: r.detalhe + ' (alterado)' } : r)))
-    setFalha(undefined)
-  }
-
-  const repor = async () => {
-    setRegs(await construir())
-    setFalha(undefined)
-  }
-
-  const estado = (id: number) => {
-    if (falha === undefined) return <Tag>Por verificar</Tag>
-    if (falha === null || id < falha) return <Tag tom="ok">Íntegro</Tag>
-    if (id === falha) return <Tag tom="danger">Adulterado</Tag>
-    return <Tag tom="warn">Posterior à adulteração</Tag>
-  }
+  const colRegs: Column<Linha>[] = [
+    { header: 'Data e hora', cell: (l) => <span className="whitespace-nowrap text-muted">{fmt(quando(l))}</span> },
+    { header: 'Responsável', cell: (l) => <span className="font-medium">{t(l.ator ?? l.utilizador)}</span> },
+    { header: 'Acção', cell: (l) => t(l.acao) },
+    { header: 'Detalhe', cell: (l) => <span className="text-muted">{t(l.detalhe)}</span> },
+    { header: 'Hash', cell: (l) => <span className="font-mono text-[11.5px] text-muted">{t(l.hash ?? l.hash_atual ?? l.hash_registo).slice(0, 12)}</span> },
+  ]
+  const colCons: Column<Linha>[] = [
+    { header: 'Data e hora', cell: (l) => <span className="whitespace-nowrap text-muted">{fmt(t(l.criado_em))}</span> },
+    { header: 'Quem', cell: (l) => <span className="font-medium">{t(l.nome) || '—'}</span> },
+    { header: 'Perfil', cell: (l) => t(l.perfil) },
+    { header: 'Entidade', cell: (l) => t(l.entidade) },
+    { header: 'Consulta', cell: (l) => <span className="text-muted">{t(l.tipo)} · {t(l.alvo)}</span> },
+  ]
 
   return (
     <>
       <PageHeader
         title="Auditoria"
-        subtitle="Cada registo guarda o hash SHA-256 do anterior. Qualquer alteração ou remoção quebra a cadeia e fica detectável."
-        actions={
-          <>
-            <button className="btn" onClick={repor}><RefreshCw className="size-4" /> Repor</button>
-            <button className="btn" onClick={adulterar}><Hammer className="size-4" /> Simular adulteração</button>
-            <button className="btn btn-primary" onClick={correr} disabled={busy || regs.length === 0}>
-              <ShieldCheck className="size-4" /> Verificar integridade
-            </button>
-          </>
-        }
+        subtitle="Registo das acções feitas na plataforma e das consultas de Polícia Nacional e ANTT. Gravado no servidor, sem possibilidade de alteração ou remoção."
       />
-
-      {falha === null && (
-        <div className="card border-ok/50 p-4 mb-4 flex items-center gap-3 text-[13.5px]">
-          <ShieldCheck className="size-5 text-ok shrink-0" />
-          <span><span className="font-semibold text-ok">Cadeia íntegra.</span> {regs.length} registos verificados, sem qualquer alteração.</span>
-        </div>
-      )}
-      {typeof falha === 'number' && (
-        <div className="card border-danger/50 p-4 mb-4 flex items-center gap-3 text-[13.5px]">
-          <ShieldAlert className="size-5 text-danger shrink-0" />
-          <span>
-            <span className="font-semibold text-danger">Adulteração detectada no registo #{falha}.</span> O conteúdo já não corresponde ao hash guardado, e os registos seguintes
-            deixam de ser confiáveis.
-          </span>
-        </div>
-      )}
-
-      <div className="card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-[13px]">
-            <thead>
-              <tr className="text-xs text-muted border-b border-line">
-                <th className="font-medium px-4 py-3">#</th>
-                <th className="font-medium px-4 py-3">Data e hora</th>
-                <th className="font-medium px-4 py-3">Responsável</th>
-                <th className="font-medium px-4 py-3">Acção</th>
-                <th className="font-medium px-4 py-3">Detalhe</th>
-                <th className="font-medium px-4 py-3">Hash anterior</th>
-                <th className="font-medium px-4 py-3">Hash</th>
-                <th className="font-medium px-4 py-3">Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {regs.map((r) => (
-                <tr key={r.id} className="border-b border-line/70 last:border-0">
-                  <td className="px-4 py-3 font-mono text-muted">{r.id}</td>
-                  <td className="px-4 py-3 text-muted whitespace-nowrap">{r.hora}</td>
-                  <td className="px-4 py-3 font-medium">{r.ator}</td>
-                  <td className="px-4 py-3">{r.acao}</td>
-                  <td className="px-4 py-3 text-muted">{r.detalhe}</td>
-                  <td className="px-4 py-3 font-mono text-[11.5px] text-muted">{r.prev.slice(0, 8)}…</td>
-                  <td className="px-4 py-3 font-mono text-[11.5px]">{r.hash.slice(0, 8)}…</td>
-                  <td className="px-4 py-3">{estado(r.id)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <p className="mt-3 text-xs text-muted">
-        Demonstração no browser. No sistema real, a cadeia fica no servidor, onde nem os administradores a conseguem reescrever em silêncio.
-      </p>
+      {erro && <div className="card p-4 mb-4 text-sm text-danger">{erro}</div>}
+      <DataTable rows={regs} columns={colRegs} getKey={(l) => l._k} searchText={(l) => `${t(l.ator)} ${t(l.acao)} ${t(l.detalhe)}`} searchPlaceholder="Pesquisar acção, responsável ou detalhe…" empty="Ainda não há registos de auditoria" />
+      <Section className="mt-4" title="Consultas de acesso" subtitle="Quem consultou o quê (Polícia Nacional, ANTT, regulador)" bodyClassName="p-0">
+        <DataTable rows={cons} columns={colCons} getKey={(l) => l._k} empty="Ainda não houve consultas" />
+      </Section>
     </>
   )
 }
