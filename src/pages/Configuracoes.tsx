@@ -23,7 +23,7 @@ const MATRIZ: { perfil: string; v: V[] }[] = [
   { perfil: 'Entidade reguladora', v: [true, false, false, false, false, true, false, false, true, true] },
   { perfil: 'Operador da central', v: [true, true, true, false, true, true, false, false, false, false] },
   { perfil: 'Transportadora (só os seus dados)', v: [true, true, false, false, false, false, false, false, false, false] },
-  { perfil: 'Fiscal', v: [true, false, false, true, true, false, true, false, false, false] },
+  { perfil: 'Fiscal (IRDP e Polícia Nacional)', v: [true, false, false, true, true, false, true, false, false, false] },
   { perfil: 'Instalação (origem/destino)', v: [true, false, false, false, false, false, true, false, false, false] },
   { perfil: 'Polícia Nacional / ANTT', v: [false, false, false, false, false, false, false, false, false, true] },
 ]
