@@ -1,0 +1,37 @@
+# VICTORIA360: contrato do dispositivo (ESP32 ou unidade real)
+
+Todas as chamadas são POST HTTPS para `<URL do projecto>/rest/v1/rpc/<função>` com os cabeçalhos:
+
+    apikey: <chave anon>
+    Authorization: Bearer <chave anon>
+    Content-Type: application/json
+
+A chave anon é pública. A segurança está na chave do dispositivo, entregue no emparelhamento.
+
+## 1. Emparelhar (uma só vez)
+
+`emparelhar_dispositivo`
+
+    {"p_codigo": "1234-5678-9012-3456", "p_firmware": "1.0.0"}
+
+Resposta certa: `{"dispositivo": "DV-1002", "chave": "…", "matricula": "LD-00-00-AA"}`.
+Resposta de erro: `{"erro": "…"}`.
+
+Guardar `dispositivo` e `chave` em memória não volátil (NVS). Apagar o código. O código é de uso único e vale 30 dias.
+Depois de emparelhar, a viatura fica "hardware ligado" e aguarda aprovação do administrador.
+
+## 2. Eventos da operação
+
+`maquete_evento`: `p_dispositivo`, `p_chave`, `p_tipo` (`estado`, `carga`, `posto`, `peso`, `abertura`), `p_tag`, `p_peso_g`, `p_simulado`, `p_aberto`.
+
+Resposta: `{"seguir": true|false, "estado": "...", "operacao": "...", "ponto": n}`. O camião só avança se `seguir` for verdadeiro.
+
+## 3. Eventos extra
+
+`maquete_evento_extra`: `p_dispositivo`, `p_chave`, `p_tipo` (`travagem` em g, `tombamento` em graus, `paragem` em minutos, `gas` em % LEL, `vibracao`), `p_valor`, `p_simulado`.
+
+## Regras
+
+- Enviar `p_simulado = true` só em demonstrações. Dados reais levam `false`.
+- Sem rede, guardar os eventos e enviá-los pela ordem em que aconteceram.
+- Se receber `erro` a dizer que o dispositivo ou a chave são inválidos, o dispositivo foi substituído ou revogado: pedir um novo código ao administrador.

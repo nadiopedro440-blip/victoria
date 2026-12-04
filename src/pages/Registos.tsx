@@ -151,14 +151,46 @@ const NOVOS: Def[] = [
   },
 ]
 
-const DEFS: Def[] = [...BASE, ...NOVOS]
+const PEDIDOS: Def[] = [
+  {
+    id: 'viatura_pedido', titulo: 'Nova viatura',
+    campos: [
+      { k: 'matricula', label: 'Matrícula', obrig: true }, { k: 'chassis', label: 'Chassis (VIN)', obrig: true },
+      { k: 'marca', label: 'Marca' }, { k: 'modelo', label: 'Modelo' },
+      { k: 'ano', label: 'Ano', tipo: 'number' }, { k: 'capacidade', label: 'Capacidade (litros)', tipo: 'number', obrig: true },
+    ],
+    enviar: (v) => A.pedirViatura({ matricula: v.matricula ?? '', chassis: v.chassis ?? '', marca: v.marca ?? '', modelo: v.modelo ?? '', ano: num(v.ano), capacidade: num(v.capacidade) }),
+  },
+  {
+    id: 'motorista_pedido', titulo: 'Novo motorista',
+    campos: [
+      { k: 'nome', label: 'Nome', obrig: true }, { k: 'carta', label: 'Carta de condução', obrig: true }, { k: 'categoria', label: 'Categoria' },
+    ],
+    enviar: (v) => A.pedirMotorista({ nome: v.nome ?? '', carta: v.carta ?? '', categoria: v.categoria ?? '' }),
+  },
+]
 
+const DEFS: Def[] = [...BASE, ...NOVOS, ...PEDIDOS]
+
+const textoOk = (id: string, d: unknown): string => {
+  if (id === 'viatura_pedido' && d && typeof d === 'object') {
+    const x = d as { matricula: string; dispositivo: string; codigo: string }
+    return `Viatura ${x.matricula} registada. ID da unidade: ${x.dispositivo}. Código de emparelhamento: ${x.codigo} — copie-o agora, só aparece uma vez. A viatura fica ativa quando o hardware comunicar e o administrador aprovar.`
+  }
+  if (id === 'motorista_pedido') return `Motorista ${String(d)} registado. Fica por aprovar pelo administrador.`
+  return d ? `Registado: ${String(d)}` : 'Registado.'
+}
 const campo = 'mt-1 block w-full rounded-lg border border-line bg-elevated px-3 py-2.5 text-[13px] outline-none focus:border-brand'
 
 export default function Registos() {
   useDados()
   const { user } = useAuth()
-  const DISPONIVEIS = user?.perfil === 'admin' ? DEFS : DEFS.filter((d) => d.id === 'operacao')
+  const DISPONIVEIS =
+    user?.perfil === 'admin'
+      ? DEFS.filter((d) => d.id !== 'viatura_pedido' && d.id !== 'motorista_pedido')
+      : user?.perfil === 'transportadora'
+        ? DEFS.filter((d) => ['viatura_pedido', 'motorista_pedido', 'operacao'].includes(d.id))
+        : DEFS.filter((d) => d.id === 'operacao')
   const [aba, setAba] = useState(DISPONIVEIS[0]!.id)
   const [vals, setVals] = useState<Record<string, string>>({})
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null)
@@ -182,7 +214,7 @@ export default function Registos() {
     const r = await def.enviar(vals)
     setAEnviar(false)
     if (r.ok) {
-      setMsg({ ok: true, texto: r.dados ? `Registado: ${String(r.dados)}` : 'Registado.' })
+      setMsg({ ok: true, texto: textoOk(def.id, r.dados) })
       setVals({})
     } else {
       setMsg({ ok: false, texto: r.erro ?? 'Não foi possível registar.' })

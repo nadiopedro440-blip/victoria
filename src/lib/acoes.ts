@@ -152,3 +152,20 @@ export const consultarOperacao = (alvo: string) => chamar<unknown>('consultar_op
 
 export const listarActivas = () =>
   chamar<{ id: string; matricula: string; estado: string; risco: string; origem: string; destino: string }[]>('listar_activas', {})
+// ---- autonomia da transportadora, emparelhamento e aprovacoes ----
+export const pedirViatura = (a: { matricula: string; chassis: string; marca: string; modelo: string; ano: number; capacidade: number }) =>
+  chamar<{ matricula: string; dispositivo: string; codigo: string }>('pedir_viatura', {
+    p_matricula: a.matricula, p_chassis: a.chassis, p_marca: a.marca, p_modelo: a.modelo, p_ano: a.ano, p_capacidade: a.capacidade,
+  })
+
+export const novoCodigo = (matricula: string) =>
+  chamar<{ matricula: string; dispositivo: string; codigo: string }>('novo_codigo_emparelhamento', { p_matricula: matricula })
+
+export const decidirViatura = (matricula: string, decisao: string, obs: string) =>
+  chamar<null>('decidir_viatura', { p_matricula: matricula, p_decisao: decisao, p_obs: obs })
+
+export const pedirMotorista = (a: { nome: string; carta: string; categoria: string }) =>
+  chamar<string>('pedir_motorista', { p_nome: a.nome, p_carta: a.carta, p_categoria: a.categoria })
+
+export const decidirMotorista = (id: string, decisao: string) =>
+  chamar<null>('decidir_motorista', { p_id: id, p_decisao: decisao })
