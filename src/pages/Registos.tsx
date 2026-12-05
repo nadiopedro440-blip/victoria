@@ -211,7 +211,7 @@ export default function Registos() {
   useDados()
   const { user } = useAuth()
   const DISPONIVEIS = (user?.perfil === 'admin'
-      ? DEFS.filter((d) => ['transportadora', 'sala_codigo'].includes(d.id))
+      ? DEFS.filter((d) => ['transportadora', 'posto', 'fiscal', 'sala_codigo'].includes(d.id))
       : user?.perfil === 'transportadora'
         ? DEFS.filter((d) => ['viatura_pedido', 'motorista_pedido'].includes(d.id))
         : DEFS.slice(0, 1)) as typeof DEFS

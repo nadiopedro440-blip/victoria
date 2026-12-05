@@ -5,7 +5,7 @@ import StatStrip from '@/components/ui/StatStrip'
 import Section from '@/components/ui/Section'
 import { EstadoBadge, RiscoBadge } from '@/components/ui/Badges'
 import PainelTransportadora from '@/components/PainelTransportadora'
-import PainelAdmin from '@/components/PainelAdmin'
+import PainelGestao from '@/components/PainelGestao'
 import PainelRegulador from '@/components/PainelRegulador'
 import PainelFiscal from '@/components/PainelFiscal'
 import { alertas, operacoes } from '@/data/mock'
@@ -18,7 +18,7 @@ export default function Dashboard() {
   const { user } = useAuth()
   useDados()
   if (user?.perfil === 'transportadora') return <PainelTransportadora />
-  if (user?.perfil === 'admin') return <PainelAdmin />
+  if (user?.perfil === 'admin') return <PainelGestao />
   if (user?.perfil === 'regulador') return <PainelRegulador />
   if (user?.perfil === 'fiscal') return <PainelFiscal />
 

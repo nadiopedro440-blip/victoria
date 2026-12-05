@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Fuel, Menu, Search, X, ChevronRight, LogOut, Smartphone } from 'lucide-react'
 import clsx from 'clsx'
 import { NAV, ALL_ITEMS, type NavGroup } from '@/lib/nav'
+import { NAV_ADMIN } from '@/lib/navAdmin'
 import { PERFIS, podeAceder, useAuth } from '@/lib/auth'
 import CommandPalette from '@/components/CommandPalette'
 import ContaModal from '@/components/ContaModal'
@@ -94,13 +95,13 @@ export default function AppShell() {
 
   const perfil = user!.perfil
   const nav = useMemo(
-    () => NAV.map((g) => ({ ...g, items: g.items.filter((i) => podeAceder(perfil, i.to)) })).filter((g) => g.items.length > 0),
+    () => (perfil === 'admin' ? NAV_ADMIN : NAV).map((g) => ({ ...g, items: g.items.filter((i) => podeAceder(perfil, i.to)) })).filter((g) => g.items.length > 0),
     [perfil],
   )
   const movel = podeAceder(perfil, '/fiscal')
 
   const current = ALL_ITEMS.find((i) => (i.to === '/' ? pathname === '/' : pathname.startsWith(i.to)))
-  const group = NAV.find((g) => current && g.items.includes(current))
+  const group = (perfil === 'admin' ? NAV_ADMIN : NAV).find((g) => current && g.items.includes(current))
   const iniciais = user!.nome.split(' ').map((p) => p[0]).slice(0, 2).join('')
 
   return (
