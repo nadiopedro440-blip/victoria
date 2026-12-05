@@ -231,3 +231,7 @@ export const motoristaIniciarViagem = (operacao: string, lat: number, lng: numbe
 // ---- sala de controlo ----
 export const gerarCodigoSala = (email: string) => chamar<string>('gerar_codigo_sala', { p_email: email })
 export const declararCarga = (operacao: string, peso: number) => chamar<string>('declarar_carga', { p_operacao: operacao, p_peso_kg: peso })
+
+// ---- alertas: so o fiscal trata ----
+export const alertaAcao = (id: string, acao: 'assumir' | 'encaminhar' | 'fechar', detalhe = '', nota = '') =>
+  chamar<null>('alerta_acao', { p_id: id, p_acao: acao, p_detalhe: detalhe, p_nota: nota })
