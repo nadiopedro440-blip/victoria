@@ -70,6 +70,7 @@ export default function NovaOperacao() {
   const [matricula, setMatricula] = useState('')
   const [combustivel, setCombustivel] = useState('Gasóleo')
   const [litros, setLitros] = useState('')
+  const [peso, setPeso] = useState('')
   const [opcoes, setOpcoes] = useState<Opcao[]>([])
   const [escolha, setEscolha] = useState('')
   const [aProcurar, setAProcurar] = useState(false)
@@ -147,11 +148,11 @@ export default function NovaOperacao() {
   }
 
   const criar = async () => {
-    if (!matricula || !lo || !ld || !op || !(num(litros) > 0)) { setMsg({ ok: false, t: 'Preencha a viatura, a carga, a origem, o destino e escolha uma rota.' }); return }
+    if (!matricula || !lo || !ld || !op || !(num(litros) > 0) || !(num(peso) > 0)) { setMsg({ ok: false, t: 'Preencha a viatura, a carga, o peso de saída, a origem, o destino e escolha uma rota.' }); return }
     setAEnviar(true)
     setMsg(null)
     const r = await criarOperacaoCompleta({
-      matricula, combustivel, litros: Math.round(num(litros)), origem: lo.id, destino: ld.id,
+      matricula, combustivel, litros: Math.round(num(litros)), peso: num(peso), origem: lo.id, destino: ld.id,
       rota: op.rota ?? '', trajeto: op.rota ? null : op.pontos, nomeRota: op.rota ? '' : `${lo.nome} → ${ld.nome}`,
     })
     setAEnviar(false)
@@ -169,8 +170,8 @@ export default function NovaOperacao() {
         <PageHeader title="Nova operação" />
         <Section title={`Operação ${feito.id} criada`}>
           {!feito.hw && <div className="mb-4 rounded-lg border border-warn/40 bg-warn/10 px-3.5 py-2.5 text-sm">O hardware desta viatura não está a comunicar com a plataforma. Abriu-se um alerta e a operação ficou com risco elevado.</div>}
-          <p className="text-[13.5px] text-muted">O fiscal regista a pesagem de saída e depois o motorista inicia a viagem no telemóvel.</p>
-          <div className="mt-4 flex gap-2"><Link to={`/operacoes/${feito.id}`} className="btn btn-primary">Abrir operação</Link><button className="btn" onClick={() => { setFeito(null); setOrigem(''); setDestino(''); setLitros('') }}>Criar outra</button></div>
+          <p className="text-[13.5px] text-muted">O peso de saída ficou declarado. O motorista já pode iniciar a viagem no telemóvel.</p>
+          <div className="mt-4 flex gap-2"><Link to={`/operacoes/${feito.id}`} className="btn btn-primary">Abrir operação</Link><button className="btn" onClick={() => { setFeito(null); setOrigem(''); setDestino(''); setLitros(''); setPeso('') }}>Criar outra</button></div>
         </Section>
       </>
     )
@@ -194,6 +195,7 @@ export default function NovaOperacao() {
               {['Gasolina', 'Gasóleo', 'Petróleo iluminante'].map((c) => <option key={c}>{c}</option>)}
             </select>
           </label>
+          <label className="block"><span className="text-xs text-muted">Peso de saída (kg) *</span><input className={campo} inputMode="decimal" value={peso} onChange={(e) => setPeso(e.target.value)} /></label>
           <label className="block"><span className="text-xs text-muted">Quantidade (litros) *</span><input className={campo} inputMode="numeric" value={litros} onChange={(e) => setLitros(e.target.value)} /></label>
         </div>
         {hwOff && <div className="mt-4 rounded-lg border border-warn/40 bg-warn/10 px-3.5 py-2.5 text-sm">O hardware desta viatura não está a comunicar. Pode criar a operação, mas ela segue com risco elevado.</div>}

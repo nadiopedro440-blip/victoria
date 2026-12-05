@@ -13,6 +13,7 @@ import RelatorioViagem from '@/components/RelatorioViagem'
 import PistaOperacao from '@/components/PistaOperacao'
 import MapaViagem from '@/components/MapaViagem'
 import CodigoEntrega from '@/components/CodigoEntrega'
+import DeclararPeso from '@/components/DeclararPeso'
 import { useAuth } from '@/lib/auth'
 
 const DOT = { ok: 'bg-ok', info: 'bg-info', warn: 'bg-warn', danger: 'bg-danger' }
@@ -108,6 +109,7 @@ export default function OperacaoDetalhe() {
           </Section>
 
           <MapaViagem id={op.id} titulo="Trajeto" />
+          {op.estado === 'autorizada' && user?.perfil === 'transportadora' && <DeclararPeso operacao={op.id} />}
           {op.estado === 'em_descarga' && user?.perfil === 'transportadora' && <CodigoEntrega operacao={op.id} matricula={op.matricula} />}
 
           <PistaOperacao id={op.id} />

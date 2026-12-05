@@ -197,11 +197,11 @@ export const criarContaAcesso = (a: { email: string; nome: string; perfil: strin
 // ---- autonomia total: operacao com rota escolhida, codigo de entrega ----
 export const criarOperacaoCompleta = (a: {
   matricula: string; combustivel: string; litros: number; origem: string; destino: string
-  rota: string; trajeto: [number, number][] | null; nomeRota: string
+  rota: string; trajeto: [number, number][] | null; nomeRota: string; peso: number
 }) =>
-  chamar<{ id: string; hardware_ativo: boolean }>('criar_operacao_completa', {
+  chamar<{ id: string; hardware_ativo: boolean }>('criar_operacao_declarada', {
     p_matricula: a.matricula, p_combustivel: a.combustivel, p_litros: a.litros,
-    p_origem_id: a.origem, p_destino_id: a.destino, p_rota: a.rota, p_trajeto: a.trajeto, p_nome_rota: a.nomeRota,
+    p_origem_id: a.origem, p_destino_id: a.destino, p_rota: a.rota, p_trajeto: a.trajeto, p_nome_rota: a.nomeRota, p_peso_kg: a.peso,
   })
 
 export const verCodigoEntrega = (operacao: string, regenerar = false) =>
@@ -230,3 +230,4 @@ export const motoristaIniciarViagem = (operacao: string, lat: number, lng: numbe
   chamar<{ ok: boolean }>('motorista_iniciar_viagem', { p_operacao: operacao, p_lat: lat, p_lng: lng })
 // ---- sala de controlo ----
 export const gerarCodigoSala = (email: string) => chamar<string>('gerar_codigo_sala', { p_email: email })
+export const declararCarga = (operacao: string, peso: number) => chamar<string>('declarar_carga', { p_operacao: operacao, p_peso_kg: peso })
