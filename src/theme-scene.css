@@ -61,3 +61,7 @@
 @media (prefers-reduced-motion: reduce) {
   .login-scene * { animation: none !important; }
 }
+/* login-scene-zoom: no telemovel a cena aproxima-se, com foco na refinaria e no flare */
+@media (max-width: 1023px) {
+  .login-scene svg { transform: scale(1.35); transform-origin: 62% 100%; }
+}
