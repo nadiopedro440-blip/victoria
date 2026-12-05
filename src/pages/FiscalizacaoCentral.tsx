@@ -8,9 +8,7 @@ import { supabase } from '@/lib/supabase'
 import { gerarSenha } from '@/lib/senha'
 import { useAuth } from '@/lib/auth'
 import NovoPosto from '@/components/NovoPosto'
-import EscalaCentral from '@/components/EscalaCentral'
 import EscalaPlanos from '@/components/EscalaPlanos'
-import NovoPontoPista from '@/components/NovoPontoPista'
 
 interface Posto { codigo: string; nome: string; estado: string }
 interface Fiscal { id: string; nome: string; nip: string | null; instituicao: string | null; posto_codigo: string | null; turno: string | null; estado: string; perfil_completo: boolean }
@@ -118,8 +116,6 @@ export default function FiscalizacaoCentral() {
           ]} />
           <NovoPosto />
       <EscalaPlanos />
-      <EscalaCentral />
-      <NovoPontoPista />
       <Section title="Postos" subtitle="Actualizado de 10 em 10 segundos" bodyClassName="p-0">
             {(mon?.postos.length ?? 0) === 0 && <div className="px-5 py-8 text-center text-[13px] text-muted">Ainda não há postos. O administrador regista-os.</div>}
             <ul>

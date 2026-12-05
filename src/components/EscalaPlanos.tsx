@@ -40,7 +40,8 @@ export default function EscalaPlanos() {
   const [mesC, mudarC] = useMes()
   const [nome, setNome] = useState('')
   const [posto, setPosto] = useState('')
-  const [turno, setTurno] = useState('manha')
+  const [inicio, setInicio] = useState('')
+  const [fim, setFim] = useState('')
   const [sel, setSel] = useState<string[]>([])
   const [msgC, setMsgC] = useState<Msg>(null)
 
@@ -108,9 +109,10 @@ export default function EscalaPlanos() {
   const criar = async () => {
     if (!nome.trim()) { setMsgC({ ok: false, t: 'Indique o nome da escala.' }); return }
     if (!posto) { setMsgC({ ok: false, t: 'Escolha o posto.' }); return }
+    if (!inicio || !fim) { setMsgC({ ok: false, t: 'Indique a hora de início e de fim do turno.' }); return }
     if (sel.length === 0) { setMsgC({ ok: false, t: 'Clique nos dias do calendário (de hoje em diante).' }); return }
     setA(true); setMsgC(null)
-    const r = await criarEscala({ nome, posto, turno, datas: [...sel].sort() })
+    const r = await criarEscala({ nome, posto, inicio, fim, datas: [...sel].sort() })
     setA(false)
     if (!r.ok) { setMsgC({ ok: false, t: r.erro ?? 'Não foi possível criar a escala.' }); return }
     setMsgC({ ok: true, t: `Escala criada (${sel.length} dia(s)). Atribua-lhe agora os fiscais.` })
@@ -163,7 +165,7 @@ export default function EscalaPlanos() {
 
   return (
     <>
-      <Section className="mb-4" title="1. Criar uma escala" subtitle="Defina o posto, o turno e os dias. Os fiscais atribuem-se a seguir.">
+      <Section className="mb-4" title="1. Criar uma escala" subtitle="Defina o posto, o horário do turno e os dias. Os fiscais atribuem-se a seguir.">
         <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
           <CalendarioMes ano={mesC.a} mes={mesC.m} onMes={mudarC} selecionados={sel} onDia={clicarDia} />
           <div className="space-y-4">
@@ -175,12 +177,11 @@ export default function EscalaPlanos() {
                 {postos.map((p) => <option key={p.codigo} value={p.codigo}>{p.codigo} · {p.nome}</option>)}
               </select>
             </label>
-            <label className="block">
-              <span className="text-xs text-muted">Turno *</span>
-              <select className={campo} value={turno} onChange={(e) => setTurno(e.target.value)}>
-                {Object.entries(TURNOS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block"><span className="text-xs text-muted">Início do turno *</span><input type="time" className={campo} value={inicio} onChange={(e) => setInicio(e.target.value)} /></label>
+              <label className="block"><span className="text-xs text-muted">Fim do turno *</span><input type="time" className={campo} value={fim} onChange={(e) => setFim(e.target.value)} /></label>
+            </div>
+            <div className="-mt-2 text-[11.5px] text-muted">Se o fim for antes do início, o turno passa para o dia seguinte (por exemplo 22:00 às 06:00).</div>
             <div className="text-xs text-muted">{sel.length} dia(s) escolhido(s)</div>
             {caixa(msgC)}
             <button className="btn btn-primary w-full" disabled={a} onClick={() => void criar()}>Criar escala</button>
@@ -252,7 +253,7 @@ export default function EscalaPlanos() {
         {fiscalVer ? (
           <>
             <CalendarioMes ano={mesF.a} mes={mesF.m} onMes={mudarF} foco={foco} onDia={setFoco}
-              nota={(d) => { const e = porDia[d]; return e ? <div className="mt-0.5 text-[10.5px] text-muted tnum">{INICIAL[e.turno] ?? e.turno} · {e.posto_codigo}{entradas[e.id] ? ' ✓' : ''}</div> : null }} />
+              nota={(d) => { const e = porDia[d]; return e ? <div className="mt-0.5 text-[10.5px] text-muted tnum">{INICIAL[e.turno] ?? e.turno.slice(0, 5)} · {e.posto_codigo}{entradas[e.id] ? ' ✓' : ''}</div> : null }} />
             {foco && (
               <div className="mt-4 border-t border-line pt-4 text-[13px]">
                 <div className="mb-2 font-semibold">Dia {foco.split('-').reverse().join('/')}</div>

@@ -244,8 +244,8 @@ export const removerEscala = (id: number) => chamar<null>('central_remover_escal
 export const registarEntrada = () =>
   chamar<{ posto: string; turno: string; data: string; entrada_em: string; atraso_min: number }>('fiscal_registar_entrada', {})
 // ---- escalas: criar primeiro, atribuir fiscais depois ----
-export const criarEscala = (a: { nome: string; posto: string; turno: string; datas: string[] }) =>
-  chamar<number>('central_criar_escala', { p_nome: a.nome, p_posto: a.posto, p_turno: a.turno, p_datas: a.datas })
+export const criarEscala = (a: { nome: string; posto: string; inicio: string; fim: string; datas: string[] }) =>
+  chamar<number>('central_criar_escala', { p_nome: a.nome, p_posto: a.posto, p_inicio: a.inicio, p_fim: a.fim, p_datas: a.datas })
 
 export const atribuirEscala = (escala: number, fiscais: string[]) =>
   chamar<{ atribuidas: number; ja: number; conflitos: string[] }>('central_atribuir_escala', { p_escala: escala, p_fiscais: fiscais })
