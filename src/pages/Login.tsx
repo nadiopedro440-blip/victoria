@@ -12,7 +12,7 @@ export default function Login() {
 
   return (
     <div className="min-h-screen grid lg:grid-cols-[1.05fr_1fr]">
-      <div className="hidden lg:flex flex-col justify-between login-hero theme-dark p-12">
+      <div className="flex flex-col justify-between gap-10 login-hero theme-dark px-6 py-8 sm:px-10 sm:py-10 lg:p-12 max-lg:relative max-lg:overflow-hidden">
         <LoginScene />
         <div className="flex items-center gap-3">
           <div className="size-10 rounded-lg bg-brand text-[#140803] grid place-items-center">
@@ -22,17 +22,17 @@ export default function Login() {
         </div>
 
         <div>
-          <h1 className="text-[40px] leading-[1.1] font-bold max-w-lg">
+          <h1 className="text-[26px] sm:text-[32px] lg:text-[40px] leading-[1.1] font-bold max-w-lg">
             Cada transporte identificado.<br />
             Cada percurso acompanhado.<br />
             <span className="text-brand">Cada fiscalização registada.</span>
           </h1>
-          <p className="mt-6 text-[15px] text-muted max-w-md">
+          <p className="hidden lg:block mt-6 text-[15px] text-muted max-w-md">
             Sistema inteligente de rastreamento e fiscalização do transporte de combustíveis, com decisões auditáveis do carregamento à entrega.
           </p>
         </div>
 
-        <div className="text-xs text-muted">Webtec Solution · Angola · 2026</div>
+        <div className="hidden lg:block text-xs text-muted">Webtec Solution · Angola · 2026</div>
       </div>
 
       <div className="flex items-center justify-center p-6 sm:p-12 login-form-side">
@@ -49,7 +49,7 @@ export default function Login() {
             })
           }}
         >
-          <div className="lg:hidden flex items-center gap-3 mb-8">
+          <div className="hidden">
             <div className="size-9 rounded-lg bg-brand text-[#140803] grid place-items-center"><Fuel className="size-[18px]" strokeWidth={2.2} /></div>
             <div className="font-bold text-lg">VICTORIA<span className="text-brand">360</span></div>
           </div>
