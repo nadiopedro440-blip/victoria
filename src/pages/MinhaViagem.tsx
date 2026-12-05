@@ -5,6 +5,7 @@ import Section from '@/components/ui/Section'
 import EstadoVazio from '@/components/ui/EstadoVazio'
 import { EstadoBadge } from '@/components/ui/Badges'
 import MapaViagem from '@/components/MapaViagem'
+import FerramentasMotorista from '@/components/FerramentasMotorista'
 import { operacoes } from '@/data/mock'
 import { viaturas } from '@/data/cadastros'
 import { carregarDados, useDados } from '@/lib/dados'
@@ -70,6 +71,7 @@ export default function MinhaViagem() {
     return (
       <>
         <PageHeader title="A minha viagem" />
+        <FerramentasMotorista />
         <section className="card">
           <EstadoVazio titulo="Sem operação atribuída" texto={viatura ? `A sua viatura é ${viatura.matricula}. Quando a transportadora criar uma operação, aparece aqui.` : 'Ainda não tem viatura atribuída. Fale com a sua transportadora.'} />
         </section>
@@ -116,6 +118,7 @@ export default function MinhaViagem() {
         )}
         {msg && <div className={'mt-4 rounded-lg border px-3.5 py-2.5 text-sm ' + (msg.ok ? 'border-ok/30 bg-ok/10 text-ok' : 'border-danger/30 bg-danger/10 text-danger')}>{msg.t}</div>}
       </Section>
+      <FerramentasMotorista id={op.id} estado={op.estado} />
       <MapaViagem id={op.id} />
     </>
   )
