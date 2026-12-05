@@ -7,6 +7,7 @@ import DataTable, { type Column } from '@/components/ui/DataTable'
 import { supabase } from '@/lib/supabase'
 import { gerarSenha } from '@/lib/senha'
 import { useAuth } from '@/lib/auth'
+import NovoPosto from '@/components/NovoPosto'
 
 interface Posto { codigo: string; nome: string; estado: string }
 interface Fiscal { id: string; nome: string; nip: string | null; instituicao: string | null; posto_codigo: string | null; turno: string | null; estado: string; perfil_completo: boolean }
@@ -112,7 +113,8 @@ export default function FiscalizacaoCentral() {
             { label: 'Fiscalizações hoje', value: mon?.hoje ?? 0 },
             { label: 'Agentes por completar', value: mon?.incompletos ?? 0, tone: 'warn', hint: `${mon?.alertas ?? 0} alertas abertos` },
           ]} />
-          <Section title="Postos" subtitle="Actualizado de 10 em 10 segundos" bodyClassName="p-0">
+          <NovoPosto />
+      <Section title="Postos" subtitle="Actualizado de 10 em 10 segundos" bodyClassName="p-0">
             {(mon?.postos.length ?? 0) === 0 && <div className="px-5 py-8 text-center text-[13px] text-muted">Ainda não há postos. O administrador regista-os.</div>}
             <ul>
               {mon?.postos.map((p) => (
