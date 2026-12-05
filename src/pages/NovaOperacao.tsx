@@ -111,7 +111,7 @@ export default function NovaOperacao() {
         ;(j.routes ?? []).forEach((r, i) => {
           const c = r.geometry.coordinates
           const passo = Math.max(1, Math.ceil(c.length / 250))
-          const pts = c.filter((_, x) => x > 0 && x < c.length - 1 && x % passo === 0).map((p): Ponto => [Number(p[1].toFixed(6)), Number(p[0].toFixed(6))])
+          const pts = c.filter((_, x) => x % passo === 0 || x === c.length - 1).map((p): Ponto => [Number(p[1].toFixed(6)), Number(p[0].toFixed(6))])
           if (pts.length >= 2) out.push({ chave: `osrm${i}`, fonte: 'sugerida', nome: `Rota sugerida ${i + 1}`, km: r.distance / 1000, min: Math.round(r.duration / 60), pontos: pts })
         })
       } catch {
