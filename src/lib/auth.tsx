@@ -20,7 +20,7 @@ interface DefPerfil {
 
 // cada perfil so ve o que precisa para o seu trabalho (a seguranca real esta nas regras da base de dados)
 export const PERFIS: Record<Perfil, DefPerfil> = {
-  admin: { label: 'Administrador central', nome: 'Administrador', entidade: 'Webtec Solution', inicio: '/', acesso: ['/', '/aprovacoes', '/operacoes', '/alertas', '/transportadoras', '/viaturas', '/motoristas', '/dispositivos', '/locais', '/postos', '/fiscais', '/utilizadores', '/registos', '/auditoria', '/configuracoes'] },
+  admin: { label: 'Administrador central', nome: 'Administrador', entidade: 'Webtec Solution', inicio: '/', acesso: ['/', '/aprovacoes', '/operacoes', '/alertas', '/transportadoras', '/viaturas', '/motoristas', '/dispositivos', '/locais', '/postos', '/utilizadores', '/registos', '/auditoria', '/configuracoes'] },
   regulador: {
     label: 'Regulador (IRDP)', nome: 'Inspector Regulador', entidade: 'IRDP', inicio: '/',
     acesso: ['/', '/sala-controlo', '/operacoes', '/alertas', '/transportadoras', '/viaturas', '/fiscalizacoes', '/relatorios', '/auditoria', '/consulta'],

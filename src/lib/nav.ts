@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Map as MapIcon, Route as RouteIcon, BellRing,
-  Building2, Truck, Users, Cpu, MapPin, ShieldCheck, ClipboardCheck, ScanLine,
+  Building2, Truck, Users, Cpu, ShieldCheck, ClipboardCheck, ScanLine,
   FileText, ScrollText, Settings, Plus, Scale, QrCode, Search, UserCog, BadgeCheck, Flag, Navigation, Radar,
   type LucideIcon,
 } from 'lucide-react'
@@ -46,8 +46,7 @@ export const NAV: NavGroup[] = [
       { to: '/scanner', label: 'Scanner', icon: ScanLine, description: 'QR da operação ou matrícula, selos, inspecção e autorização.' },
       { to: '/pesagens', label: 'Pesagens', icon: Scale, description: 'Pesagem de saída, de posto e de destino.' },
       { to: '/selos', label: 'Selos QR', icon: QrCode, description: 'Aplicação e consulta dos selos por operação.' },
-      { to: '/postos', label: 'Postos de controlo', icon: MapPin, description: 'Postos fixos e estado operacional.' },
-      { to: '/fiscais', label: 'Fiscais', icon: ShieldCheck, description: 'Agentes e responsabilidade.' },
+      { to: '/postos', label: 'Postos e fiscais', icon: ShieldCheck, description: 'Postos de controlo e fiscais, com pesquisa no mapa.' },
       { to: '/fiscalizacoes', label: 'Fiscalizações', icon: ClipboardCheck, description: 'Registos de fiscalização.' },
     ],
   },
@@ -64,7 +63,7 @@ export const NAV: NavGroup[] = [
       { to: '/relatorios', label: 'Relatórios', icon: FileText, description: 'Relatórios operacionais.' },
       { to: '/auditoria', label: 'Auditoria', icon: ScrollText, description: 'Histórico de acções e consultas.' },
       { to: '/utilizadores', label: 'Utilizadores', icon: UserCog, description: 'Contas e perfis de acesso.' },
-      { to: '/registos', label: 'Registos', icon: Plus, description: 'Criar cadastros, operações, contas e chaves.' },
+      { to: '/registos', label: 'Registos', icon: Plus, description: 'Registar transportadoras e gerar o código da sala de controlo.' },
       { to: '/configuracoes', label: 'Configurações', icon: Settings, description: 'Tolerâncias e limites dos alertas.' },
     ],
   },

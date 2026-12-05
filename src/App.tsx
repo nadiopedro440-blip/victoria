@@ -21,7 +21,7 @@ const ROTAS: Record<string, string> = {
   '/motoristas': 'Motoristas',
   '/dispositivos': 'Dispositivos',
   '/scanner': 'Scanner',
-  '/postos': 'Postos',
+  '/postos': 'PostosFiscais',
   '/fiscais': 'Fiscais',
   '/fiscalizacoes': 'Fiscalizacoes',
   '/relatorios': 'Relatorios',

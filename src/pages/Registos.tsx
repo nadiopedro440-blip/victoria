@@ -210,12 +210,11 @@ const campo = 'mt-1 block w-full rounded-lg border border-line bg-elevated px-3 
 export default function Registos() {
   useDados()
   const { user } = useAuth()
-  const DISPONIVEIS =
-    user?.perfil === 'admin'
-      ? DEFS.filter((d) => d.id !== 'viatura_pedido' && d.id !== 'motorista_pedido')
+  const DISPONIVEIS = (user?.perfil === 'admin'
+      ? DEFS.filter((d) => ['transportadora', 'sala_codigo'].includes(d.id))
       : user?.perfil === 'transportadora'
-        ? DEFS.filter((d) => ['viatura_pedido', 'motorista_pedido', 'operacao'].includes(d.id))
-        : DEFS.filter((d) => d.id === 'operacao')
+        ? DEFS.filter((d) => ['viatura_pedido', 'motorista_pedido'].includes(d.id))
+        : DEFS.slice(0, 1)) as typeof DEFS
   const [aba, setAba] = useState(DISPONIVEIS[0]!.id)
   const [vals, setVals] = useState<Record<string, string>>({})
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null)

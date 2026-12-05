@@ -5,6 +5,7 @@ import StatStrip from '@/components/ui/StatStrip'
 import Section from '@/components/ui/Section'
 import { EstadoBadge, RiscoBadge } from '@/components/ui/Badges'
 import PainelTransportadora from '@/components/PainelTransportadora'
+import PainelAdmin from '@/components/PainelAdmin'
 import { alertas, operacoes } from '@/data/mock'
 import { motoristas, viaturas } from '@/data/cadastros'
 import { useAuth } from '@/lib/auth'
@@ -15,14 +16,13 @@ export default function Dashboard() {
   const { user } = useAuth()
   useDados()
   if (user?.perfil === 'transportadora') return <PainelTransportadora />
+  if (user?.perfil === 'admin') return <PainelAdmin />
 
   const emCurso = operacoes.filter((o) => o.estado !== 'concluida')
   const emTransito = emCurso.filter((o) => o.estado === 'em_transito').length
   const criticos = alertas.filter((a) => a.risco === 'critico')
   const retidas = operacoes.filter((o) => o.estado === 'retida').length
   const podeCriar = user ? ['operador'].includes(user.perfil) : false
-  const admin = user?.perfil === 'admin'
-  const porAprovar = viaturas.filter((v) => v.aprovacao === 'pendente' || v.aprovacao === 'ligada').length + motoristas.filter((m) => m.aprovacao === 'pendente').length
 
   return (
     <>
@@ -48,9 +48,7 @@ export default function Dashboard() {
           { label: 'Operações em curso', value: emCurso.length, hint: `${emTransito} em trânsito` },
           { label: 'Alertas abertos', value: alertas.length, tone: 'danger', hint: criticos.length ? `${criticos.length} crítico(s)` : undefined },
           { label: 'Operações retidas', value: retidas, tone: 'danger' },
-          admin
-            ? { label: 'Por aprovar', value: porAprovar, tone: 'warn', hint: 'Viaturas e motoristas' }
-            : { label: 'Viaturas ativas', value: viaturas.filter((v) => v.aprovacao === 'ativa').length },
+          { label: 'Viaturas ativas', value: viaturas.filter((v) => v.aprovacao === 'ativa').length },
         ]}
       />
 
