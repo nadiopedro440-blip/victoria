@@ -222,7 +222,7 @@ export default function Alertas() {
             </article>
           )
         })}
-        {visiveis.length === 0 && <div className="card p-10 text-center text-muted">Sem alertas para este filtro.</div>}
+        {visiveis.length === 0 && <div className="card p-10 text-center text-muted">Sem alertas para este filtro. O fiscal só vê os alertas do posto em que registou entrada.</div>}
       </div>
     </>
   )

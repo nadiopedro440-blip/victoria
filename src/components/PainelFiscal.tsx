@@ -93,7 +93,7 @@ export function PainelFiscal(_props: Record<string, unknown>) {
 
   return (
     <>
-      <PageHeader title={primeiro ? `Bom trabalho, ${primeiro}` : 'Painel do fiscal'} subtitle="O seu turno, os veículos a controlar e os alertas por tratar." />
+      <PageHeader title={primeiro ? `Bom trabalho, ${primeiro}` : 'Painel do fiscal'} subtitle="O seu turno, os veículos a controlar e os alertas do seu posto." />
 
       <section className="card mb-4 flex flex-wrap items-center justify-between gap-4 p-5">
         <div className="flex items-center gap-4">
@@ -150,7 +150,7 @@ export function PainelFiscal(_props: Record<string, unknown>) {
         </Section>
 
         <Section title="Alertas por assumir" right={<Link to="/alertas" className="text-xs font-semibold text-brand hover:underline">Ver todos</Link>} bodyClassName="p-0">
-          {porAssumir.length === 0 && <EstadoVazio titulo="Sem alertas novos" texto="Está tudo assumido ou tratado." />}
+          {porAssumir.length === 0 && <EstadoVazio titulo="Sem alertas novos no seu posto" texto="Os alertas aparecem depois de registar a entrada no seu turno." />}
           <ul>
             {porAssumir.slice(0, 5).map((a) => (
               <li key={a.id} className="border-t border-line/70 px-5 py-3 first:border-0">
