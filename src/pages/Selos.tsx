@@ -64,7 +64,7 @@ export default function Selos() {
     <>
       <PageHeader title="Selos QR" subtitle="Etiquetas adesivas que se destroem ao abrir, uma por tampa e válvula. O fiscal lê cada uma no posto." />
       {podeAplicar && (
-        <Section className="mb-4" title="Aplicar selos" subtitle="Antes da partida, na instalação de origem">
+        <Section className="mb-4" title="Aplicar selos" subtitle="Antes da partida, nas suas operações. Os fiscais só leem os selos no posto.">
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
               <span className="text-xs text-muted">Operação *</span>
