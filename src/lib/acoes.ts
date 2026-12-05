@@ -235,3 +235,11 @@ export const declararCarga = (operacao: string, peso: number) => chamar<string>(
 // ---- alertas: so o fiscal trata ----
 export const alertaAcao = (id: string, acao: 'assumir' | 'encaminhar' | 'fechar', detalhe = '', nota = '') =>
   chamar<null>('alerta_acao', { p_id: id, p_acao: acao, p_detalhe: detalhe, p_nota: nota })
+// ---- escala dos fiscais e entrada ----
+export const escalarFiscais = (a: { fiscais: string[]; posto: string; datas: string[]; turno: string }) =>
+  chamar<number>('central_escalar', { p_fiscais: a.fiscais, p_posto: a.posto, p_datas: a.datas, p_turno: a.turno })
+
+export const removerEscala = (id: number) => chamar<null>('central_remover_escala', { p_id: id })
+
+export const registarEntrada = () =>
+  chamar<{ posto: string; turno: string; data: string; entrada_em: string; atraso_min: number }>('fiscal_registar_entrada', {})

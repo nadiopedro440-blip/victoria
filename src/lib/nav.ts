@@ -1,4 +1,5 @@
 import {
+  CalendarClock,
   MapPin,
   LayoutDashboard, Map as MapIcon, Route as RouteIcon, BellRing,
   Building2, Truck, Users, Cpu, ShieldCheck, ClipboardCheck, ScanLine,
@@ -48,6 +49,7 @@ export const NAV: NavGroup[] = [
       { to: '/meu-perfil', label: 'O meu perfil', icon: UserCog, description: 'Os seus dados de agente (NIP, patente, unidade).' },
       { to: '/scanner', label: 'Scanner', icon: ScanLine, description: 'QR da operação ou matrícula, selos, inspecção e autorização.' },
       { to: '/pontos-pista', label: 'Pontos da pista', icon: MapPin, description: 'Etiquetas RFID da pista e posto a que pertencem.' },
+      { to: '/turno', label: 'O meu turno', icon: CalendarClock, description: 'A sua escala e o registo de entrada.' },
       { to: '/pesagens', label: 'Pesagens', icon: Scale, description: 'Pesagem de saída, de posto e de destino.' },
       { to: '/selos', label: 'Selos QR', icon: QrCode, description: 'Aplicação e consulta dos selos por operação.' },
       { to: '/postos', label: 'Postos de controlo', icon: ShieldCheck, description: 'Postos de controlo e fiscais, com pesquisa no mapa.' },
