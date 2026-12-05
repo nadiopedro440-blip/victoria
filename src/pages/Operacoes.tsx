@@ -184,8 +184,7 @@ function VistaInstalacao() {
   const colOrigem: Column<Operacao>[] = [
     colOperacao, colCarga,
     { header: 'Pesagem de saída', cell: (o) => <Tag tom={prog.saida.has(o.id) ? 'ok' : 'warn'}>{prog.saida.has(o.id) ? 'Registada' : 'Por registar'}</Tag> },
-    { header: 'Selos', cell: (o) => <Tag tom={(prog.selos[o.id] ?? 0) > 0 ? 'ok' : 'warn'}>{(prog.selos[o.id] ?? 0) > 0 ? `${prog.selos[o.id]} aplicados` : 'Por aplicar'}</Tag> },
-    { header: 'Ir para', cell: () => <span className="flex gap-3">{ligacao('/pesagens', 'Pesagens')}{ligacao('/selos', 'Selos QR')}</span> },
+    { header: 'Ir para', cell: () => ligacao('/pesagens', 'Pesagens') },
   ]
   const colDestino: Column<Operacao>[] = [
     colOperacao, colCarga, colEstado,
@@ -194,8 +193,8 @@ function VistaInstalacao() {
   ]
   return (
     <>
-      <PageHeader title="Operações" subtitle="O trabalho da instalação: veículos a sair (pesagem e selos) e veículos a chegar (pesagem de destino)." />
-      <Section className="mb-4" title={`Origem: a aguardar saída (${origem.length})`} subtitle="Pesar à saída e aplicar os selos antes da partida" bodyClassName="p-0">
+      <PageHeader title="Operações" subtitle="O trabalho da instalação: veículos a sair (pesagem de saída) e veículos a chegar (pesagem de destino)." />
+      <Section className="mb-4" title={`Origem: a aguardar saída (${origem.length})`} subtitle="Pesar à saída antes da partida" bodyClassName="p-0">
         <DataTable rows={origem} columns={colOrigem} getKey={(o) => o.id} onRowClick={(o) => nav(`/operacoes/${o.id}`)} empty="Nenhum veículo a aguardar saída" />
       </Section>
       <Section title={`Destino: a chegar (${destino.length})`} subtitle="Veículos em trânsito e em descarga" bodyClassName="p-0">
