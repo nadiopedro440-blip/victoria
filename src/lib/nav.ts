@@ -43,6 +43,8 @@ export const NAV: NavGroup[] = [
   {
     title: 'Fiscalização',
     items: [
+      { to: '/fiscalizacao-central', label: 'Fiscalização', icon: ShieldCheck, description: 'Central: fiscais, agentes por posto e monitorização.' },
+      { to: '/meu-perfil', label: 'O meu perfil', icon: UserCog, description: 'Os seus dados de agente (NIP, patente, unidade).' },
       { to: '/scanner', label: 'Scanner', icon: ScanLine, description: 'QR da operação ou matrícula, selos, inspecção e autorização.' },
       { to: '/pesagens', label: 'Pesagens', icon: Scale, description: 'Pesagem de saída, de posto e de destino.' },
       { to: '/selos', label: 'Selos QR', icon: QrCode, description: 'Aplicação e consulta dos selos por operação.' },

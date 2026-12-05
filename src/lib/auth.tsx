@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { supabase } from '@/lib/supabase'
 import { carregarDados, limparDados } from '@/lib/dados'
 
-export type Perfil = 'admin' | 'regulador' | 'operador' | 'transportadora' | 'fiscal' | 'instalacao' | 'policia' | 'antt' | 'motorista'
+export type Perfil = 'admin' | 'regulador' | 'operador' | 'transportadora' | 'fiscal' | 'fiscalizacao' | 'instalacao' | 'policia' | 'antt' | 'motorista'
 
 export interface Utilizador {
   nome: string
@@ -33,9 +33,10 @@ export const PERFIS: Record<Perfil, DefPerfil> = {
     label: 'Transportadora', nome: 'Gestor de Frota', entidade: 'Transportadora', inicio: '/',
     acesso: ['/', '/nova-operacao', '/operacoes', '/alertas', '/viaturas', '/motoristas', '/locais', '/registos', '/relatorios'],
   },
+  fiscalizacao: { label: 'Fiscalização (central)', nome: 'Chefia de fiscalização', entidade: 'IRDP / Polícia Nacional', inicio: '/fiscalizacao-central', acesso: ['/fiscalizacao-central', '/alertas', '/operacoes', '/relatorios', '/consulta'] },
   fiscal: {
-    label: 'Fiscal (IRDP / Polícia Nacional)', nome: 'Fiscal', entidade: 'IRDP', inicio: '/',
-    acesso: ['/', '/scanner', '/pesagens', '/selos', '/fiscalizacoes', '/alertas', '/fiscal'],
+    label: 'Fiscal (agente)', nome: 'Fiscal', entidade: 'IRDP', inicio: '/',
+    acesso: ['/', '/scanner', '/pesagens', '/selos', '/fiscalizacoes', '/alertas', '/fiscal', '/meu-perfil'],
   },
   instalacao: { label: 'Instalação (origem/destino)', nome: 'Responsável da instalação', entidade: 'Instalação', inicio: '/pesagens', acesso: ['/pesagens', '/selos', '/operacoes'] },
   policia: { label: 'Polícia Nacional', nome: 'Agente', entidade: 'Polícia Nacional', inicio: '/consulta', acesso: ['/consulta'] },

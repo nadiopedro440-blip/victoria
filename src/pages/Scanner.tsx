@@ -39,6 +39,10 @@ export default function Scanner() {
   const [aEnviar, setAEnviar] = useState(false)
 
   useEffect(() => {
+    void supabase.rpc('meu_perfil_fiscal').then(({ data }) => {
+      const x = data as { perfil_completo?: boolean } | null
+      if (x && x.perfil_completo === false) window.location.assign('/meu-perfil')
+    })
     void supabase.rpc('meu_posto').then(({ data }) => {
       if (typeof data === 'string' && data) setFixo(data)
     })
