@@ -169,7 +169,7 @@ export default function NovaOperacao() {
         <PageHeader title="Nova operação" />
         <Section title={`Operação ${feito.id} criada`}>
           {!feito.hw && <div className="mb-4 rounded-lg border border-warn/40 bg-warn/10 px-3.5 py-2.5 text-sm">O hardware desta viatura não está a comunicar com a plataforma. Abriu-se um alerta e a operação ficou com risco elevado.</div>}
-          <p className="text-[13.5px] text-muted">O motorista confirma que é o condutor, o operador autoriza a partida e o trajeto aparece em tempo real.</p>
+          <p className="text-[13.5px] text-muted">O fiscal regista a pesagem de saída e depois o motorista inicia a viagem no telemóvel.</p>
           <div className="mt-4 flex gap-2"><Link to={`/operacoes/${feito.id}`} className="btn btn-primary">Abrir operação</Link><button className="btn" onClick={() => { setFeito(null); setOrigem(''); setDestino(''); setLitros('') }}>Criar outra</button></div>
         </Section>
       </>

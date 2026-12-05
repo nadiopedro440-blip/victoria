@@ -20,7 +20,7 @@ export default function Dashboard() {
   const emTransito = emCurso.filter((o) => o.estado === 'em_transito').length
   const criticos = alertas.filter((a) => a.risco === 'critico')
   const retidas = operacoes.filter((o) => o.estado === 'retida').length
-  const podeCriar = user ? ['admin', 'operador'].includes(user.perfil) : false
+  const podeCriar = user ? ['operador'].includes(user.perfil) : false
   const admin = user?.perfil === 'admin'
   const porAprovar = viaturas.filter((v) => v.aprovacao === 'pendente' || v.aprovacao === 'ligada').length + motoristas.filter((m) => m.aprovacao === 'pendente').length
 

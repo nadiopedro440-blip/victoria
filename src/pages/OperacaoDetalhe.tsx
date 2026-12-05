@@ -14,7 +14,6 @@ import PistaOperacao from '@/components/PistaOperacao'
 import MapaViagem from '@/components/MapaViagem'
 import CodigoEntrega from '@/components/CodigoEntrega'
 import { useAuth } from '@/lib/auth'
-import { autorizarPartida } from '@/lib/acoes'
 
 const DOT = { ok: 'bg-ok', info: 'bg-info', warn: 'bg-warn', danger: 'bg-danger' }
 const TOLERANCIA = 0.5
@@ -68,14 +67,7 @@ export default function OperacaoDetalhe() {
         <div className="flex flex-wrap gap-2">
           
           
-          {op.estado === 'autorizada' && user && ['admin', 'operador'].includes(user.perfil) && (
-            <button
-              className="btn btn-primary"
-              onClick={() => void autorizarPartida(op.id).then((r) => { if (!r.ok) window.alert(r.erro ?? 'Não foi possível autorizar a partida.') })}
-            >
-              Autorizar partida
-            </button>
-          )}
+          
           <button className="btn" onClick={() => window.print()}><Printer className="size-4" /> Imprimir manifesto</button>
         </div>
       </div>
@@ -116,7 +108,7 @@ export default function OperacaoDetalhe() {
           </Section>
 
           <MapaViagem id={op.id} titulo="Trajeto" />
-          {op.estado === 'em_descarga' && user && ['admin', 'operador', 'transportadora'].includes(user.perfil) && <CodigoEntrega operacao={op.id} matricula={op.matricula} />}
+          {op.estado === 'em_descarga' && user?.perfil === 'transportadora' && <CodigoEntrega operacao={op.id} matricula={op.matricula} />}
 
           <PistaOperacao id={op.id} />
 
