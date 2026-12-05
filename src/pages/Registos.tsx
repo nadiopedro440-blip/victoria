@@ -194,7 +194,7 @@ const SALA: Def[] = [
   },
 ]
 
-const DEFS: Def[] = [...BASE, ...NOVOS.filter((d) => d.id !== 'operacao'), ...PEDIDOS, ...CONTA, ...SALA]
+const DEFS: Def[] = [...BASE, ...NOVOS.filter((d) => d.id !== 'operacao'), ...PEDIDOS, ...CONTA, ...SALA].filter((d) => d.id !== 'posto')
 
 const textoOk = (id: string, d: unknown): string => {
   if (id === 'viatura_pedido' && d && typeof d === 'object') {
@@ -211,7 +211,7 @@ export default function Registos() {
   useDados()
   const { user } = useAuth()
   const DISPONIVEIS = (user?.perfil === 'admin'
-      ? DEFS.filter((d) => ['transportadora', 'fiscal', 'sala_codigo'].includes(d.id))
+      ? DEFS.filter((d) => ['transportadora', 'sala_codigo'].includes(d.id))
       : user?.perfil === 'transportadora'
         ? DEFS.filter((d) => ['viatura_pedido', 'motorista_pedido'].includes(d.id))
         : DEFS.slice(0, 1)) as typeof DEFS
