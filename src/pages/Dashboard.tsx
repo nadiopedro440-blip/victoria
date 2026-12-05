@@ -6,6 +6,8 @@ import Section from '@/components/ui/Section'
 import { EstadoBadge, RiscoBadge } from '@/components/ui/Badges'
 import PainelTransportadora from '@/components/PainelTransportadora'
 import PainelAdmin from '@/components/PainelAdmin'
+import PainelRegulador from '@/components/PainelRegulador'
+import PainelFiscal from '@/components/PainelFiscal'
 import { alertas, operacoes } from '@/data/mock'
 import { motoristas, viaturas } from '@/data/cadastros'
 import { useAuth } from '@/lib/auth'
@@ -17,6 +19,8 @@ export default function Dashboard() {
   useDados()
   if (user?.perfil === 'transportadora') return <PainelTransportadora />
   if (user?.perfil === 'admin') return <PainelAdmin />
+  if (user?.perfil === 'regulador') return <PainelRegulador />
+  if (user?.perfil === 'fiscal') return <PainelFiscal />
 
   const emCurso = operacoes.filter((o) => o.estado !== 'concluida')
   const emTransito = emCurso.filter((o) => o.estado === 'em_transito').length
