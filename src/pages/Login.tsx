@@ -12,7 +12,7 @@ export default function Login() {
 
   return (
     <div className="min-h-screen grid lg:grid-cols-[1.05fr_1fr]">
-      <div className="flex flex-col justify-between gap-4 sm:gap-6 login-hero theme-dark px-5 pt-5 pb-24 sm:px-10 sm:pt-8 sm:pb-28 lg:p-12 max-lg:relative max-lg:overflow-hidden">
+      <div className="flex flex-col justify-start lg:justify-between gap-4 sm:gap-6 login-hero theme-dark px-5 pt-5 pb-10 sm:px-10 sm:pt-8 sm:pb-12 lg:p-12 max-lg:relative max-lg:overflow-hidden">
         <LoginScene />
         <div className="flex items-center gap-3">
           <div className="size-8 lg:size-10 rounded-lg bg-brand text-[#140803] grid place-items-center">
@@ -22,7 +22,7 @@ export default function Login() {
         </div>
 
         <div>
-          <h1 className="text-[19px] sm:text-[26px] lg:text-[40px] leading-[1.15] font-bold max-w-lg">
+          <h1 className="text-[17px] sm:text-[24px] lg:text-[40px] leading-[1.15] font-bold max-w-lg">
             Cada transporte identificado.<br />
             Cada percurso acompanhado.<br />
             <span className="text-brand">Cada fiscalização registada.</span>
