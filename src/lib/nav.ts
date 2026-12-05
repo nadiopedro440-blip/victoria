@@ -48,7 +48,7 @@ export const NAV: NavGroup[] = [
       { to: '/scanner', label: 'Scanner', icon: ScanLine, description: 'QR da operação ou matrícula, selos, inspecção e autorização.' },
       { to: '/pesagens', label: 'Pesagens', icon: Scale, description: 'Pesagem de saída, de posto e de destino.' },
       { to: '/selos', label: 'Selos QR', icon: QrCode, description: 'Aplicação e consulta dos selos por operação.' },
-      { to: '/postos', label: 'Postos e fiscais', icon: ShieldCheck, description: 'Postos de controlo e fiscais, com pesquisa no mapa.' },
+      { to: '/postos', label: 'Postos de controlo', icon: ShieldCheck, description: 'Postos de controlo e fiscais, com pesquisa no mapa.' },
       { to: '/fiscalizacoes', label: 'Fiscalizações', icon: ClipboardCheck, description: 'Registos de fiscalização.' },
     ],
   },

@@ -20,10 +20,10 @@ interface DefPerfil {
 
 // cada perfil so ve o que precisa para o seu trabalho (a seguranca real esta nas regras da base de dados)
 export const PERFIS: Record<Perfil, DefPerfil> = {
-  admin: { label: 'Administrador central', nome: 'Administrador', entidade: 'Webtec Solution', inicio: '/', acesso: ['/', '/aprovacoes', '/operacoes', '/alertas', '/transportadoras', '/viaturas', '/motoristas', '/dispositivos', '/locais', '/postos', '/utilizadores', '/registos', '/auditoria', '/configuracoes'] },
+  admin: { label: 'Administrador central', nome: 'Administrador', entidade: 'Webtec Solution', inicio: '/', acesso: ['/fiscalizacao-central', '/', '/aprovacoes', '/operacoes', '/alertas', '/transportadoras', '/viaturas', '/motoristas', '/dispositivos', '/locais', '/postos', '/utilizadores', '/registos', '/auditoria', '/configuracoes'] },
   regulador: {
     label: 'Regulador (IRDP)', nome: 'Inspector Regulador', entidade: 'IRDP', inicio: '/',
-    acesso: ['/', '/sala-controlo', '/operacoes', '/alertas', '/transportadoras', '/viaturas', '/fiscalizacoes', '/relatorios', '/auditoria', '/consulta'],
+    acesso: ['/fiscalizacao-central', '/', '/sala-controlo', '/operacoes', '/alertas', '/transportadoras', '/viaturas', '/fiscalizacoes', '/relatorios', '/auditoria', '/consulta'],
   },
   operador: {
     label: 'Operador da central', nome: 'Operador de Turno', entidade: 'Central de monitorização', inicio: '/',
@@ -33,7 +33,7 @@ export const PERFIS: Record<Perfil, DefPerfil> = {
     label: 'Transportadora', nome: 'Gestor de Frota', entidade: 'Transportadora', inicio: '/',
     acesso: ['/', '/nova-operacao', '/operacoes', '/alertas', '/viaturas', '/motoristas', '/locais', '/registos', '/relatorios'],
   },
-  fiscalizacao: { label: 'Fiscalização (central)', nome: 'Chefia de fiscalização', entidade: 'IRDP / Polícia Nacional', inicio: '/fiscalizacao-central', acesso: ['/fiscalizacao-central', '/alertas', '/operacoes', '/relatorios', '/consulta'] },
+  fiscalizacao: { label: 'Fiscalização (central)', nome: 'Chefia de fiscalização', entidade: 'IRDP / Polícia Nacional', inicio: '/fiscalizacao-central', acesso: ['/fiscalizacao-central', '/alertas', '/operacoes'] },
   fiscal: {
     label: 'Fiscal (agente)', nome: 'Fiscal', entidade: 'IRDP', inicio: '/',
     acesso: ['/', '/scanner', '/pesagens', '/selos', '/fiscalizacoes', '/alertas', '/fiscal', '/meu-perfil'],

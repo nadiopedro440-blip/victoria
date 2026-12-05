@@ -10,6 +10,7 @@ const PERFIS = [
   { v: 'regulador', l: 'Entidade reguladora' },
   
   { v: 'transportadora', l: 'Transportadora' },
+  { v: 'fiscalizacao', l: 'Fiscalização (central)' },
   { v: 'fiscal', l: 'Fiscal' },
 ]
 const nomePerfil = (v: string | null) => PERFIS.find((p) => p.v === v)?.l ?? 'Sem perfil'
@@ -75,7 +76,7 @@ export default function Utilizadores() {
           <label className="block"><span className="text-xs text-muted">Perfil *</span>
             <select className={campo} value={perfil} onChange={(e) => setPerfil(e.target.value)}>
               <option value="">Seleccionar…</option>
-              {PERFIS.map((p) => <option key={p.v} value={p.v}>{p.l}</option>)}
+              {PERFIS.filter((p) => p.v !== 'fiscal').map((p) => <option key={p.v} value={p.v}>{p.l}</option>)}
             </select></label>
           {perfil === 'transportadora' && (
             <label className="block"><span className="text-xs text-muted">Transportadora *</span>

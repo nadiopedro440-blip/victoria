@@ -6,6 +6,7 @@ import Tag from '@/components/ui/Tag'
 import DataTable, { type Column } from '@/components/ui/DataTable'
 import { supabase } from '@/lib/supabase'
 import { gerarSenha } from '@/lib/senha'
+import { useAuth } from '@/lib/auth'
 
 interface Posto { codigo: string; nome: string; estado: string }
 interface Fiscal { id: string; nome: string; nip: string | null; instituicao: string | null; posto_codigo: string | null; turno: string | null; estado: string; perfil_completo: boolean }
@@ -17,6 +18,8 @@ type Msg = { ok: boolean; t: string } | null
 const caixa = (m: NonNullable<Msg>) => 'mt-4 break-all rounded-lg border px-3.5 py-2.5 text-sm ' + (m.ok ? 'border-ok/30 bg-ok/10 text-ok' : 'border-danger/30 bg-danger/10 text-danger')
 
 export default function FiscalizacaoCentral() {
+  const { user } = useAuth()
+  const gere = user?.perfil === 'fiscalizacao'
   const [aba, setAba] = useState<'monitor' | 'fiscais' | 'postos'>('monitor')
   const [mon, setMon] = useState<Mon | null>(null)
   const [postos, setPostos] = useState<Posto[]>([])
@@ -87,7 +90,7 @@ export default function FiscalizacaoCentral() {
     { header: 'Posto / turno', cell: (f) => (f.posto_codigo ? `${f.posto_codigo}${f.turno ? ' · ' + f.turno : ''}` : <span className="text-muted">Sem posto</span>) },
     { header: 'Perfil', cell: (f) => <Tag tom={f.perfil_completo ? 'ok' : 'warn'}>{f.perfil_completo ? 'Completo' : 'Por completar'}</Tag> },
     { header: 'Estado', cell: (f) => <Tag tom={f.estado === 'ativo' ? 'ok' : 'danger'}>{f.estado === 'ativo' ? 'Ativo' : 'Suspenso'}</Tag> },
-    { header: 'Acções', cell: (f) => f.estado === 'ativo'
+    { header: 'Acções', cell: (f) => !gere ? '—' : f.estado === 'ativo'
       ? <button className="btn !py-1.5 !px-2.5 text-xs" disabled={a} onClick={() => void estado(f, false)}>Suspender</button>
       : <button className="btn !py-1.5 !px-2.5 text-xs" disabled={a} onClick={() => void estado(f, true)}>Reativar</button> },
   ]
@@ -125,7 +128,7 @@ export default function FiscalizacaoCentral() {
 
       {aba === 'fiscais' && (
         <>
-          <Section className="mb-4" title="Novo fiscal" subtitle="Cria a ficha-base e a conta. O NIP e os restantes dados são preenchidos pelo próprio agente.">
+          <Section className={gere ? 'mb-4' : 'hidden'} title="Novo fiscal" subtitle="Cria a ficha-base e a conta. O NIP e os restantes dados são preenchidos pelo próprio agente.">
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block"><span className="text-xs text-muted">Nome *</span><input className={campo} value={nome} onChange={(e) => setNome(e.target.value)} /></label>
               <label className="block"><span className="text-xs text-muted">Email da conta *</span><input className={campo} type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
@@ -143,7 +146,7 @@ export default function FiscalizacaoCentral() {
 
       {aba === 'postos' && (
         <>
-          <Section className="mb-4" title="Atribuir agente a um posto" subtitle="Vários agentes por posto, cada um com o seu turno. Marque o agente de serviço do turno.">
+          <Section className={gere ? 'mb-4' : 'hidden'} title="Atribuir agente a um posto" subtitle="Vários agentes por posto, cada um com o seu turno. Marque o agente de serviço do turno.">
             <div className="grid gap-4 sm:grid-cols-3">
               <label className="block"><span className="text-xs text-muted">Posto *</span><select className={campo} value={aPosto} onChange={(e) => setAPosto(e.target.value)}><option value="">Seleccionar…</option>{postos.map((p) => <option key={p.codigo} value={p.codigo}>{p.codigo} · {p.nome}</option>)}</select></label>
               <label className="block"><span className="text-xs text-muted">Agente *</span><select className={campo} value={aFiscal} onChange={(e) => setAFiscal(e.target.value)}><option value="">Seleccionar…</option>{fiscais.filter((f) => f.estado === 'ativo').map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></label>
@@ -159,7 +162,7 @@ export default function FiscalizacaoCentral() {
               {atribs.map((x) => (
                 <li key={x.id} className="flex items-center justify-between gap-3 border-t border-line/70 px-5 py-3 first:border-0 text-[13px]">
                   <span><span className="font-semibold">{nomeP(x.posto_codigo)}</span> · {nomeF(x.fiscal_id)} · {x.turno}{x.de_servico && <span className="badge badge-ok ml-2">de serviço</span>}</span>
-                  <button className="btn !py-1.5 !px-2.5 text-xs" onClick={() => void remover(x.id)}>Remover</button>
+                  {gere && <button className="btn !py-1.5 !px-2.5 text-xs" onClick={() => void remover(x.id)}>Remover</button>}
                 </li>
               ))}
             </ul>

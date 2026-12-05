@@ -105,10 +105,9 @@ export default function PostosFiscais() {
 
   return (
     <>
-      <PageHeader title="Postos e fiscais" subtitle="Os postos de controlo e os fiscais que neles trabalham, do IRDP e da Polícia Nacional. O fiscal entra com o seu perfil e actua só no posto da sua ficha." />
+      <PageHeader title="Postos de controlo" subtitle="Registo dos postos. Os fiscais são geridos pela Fiscalização central." />
       <div className="mb-4 flex gap-2">
         <button className={aba === 'postos' ? 'btn btn-primary' : 'btn'} onClick={() => setAba('postos')}>Postos de controlo ({postos.length})</button>
-        <button className={aba === 'fiscais' ? 'btn btn-primary' : 'btn'} onClick={() => setAba('fiscais')}>Fiscais ({fiscais.length})</button>
       </div>
 
       {aba === 'postos' && (
