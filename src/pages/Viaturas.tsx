@@ -1,3 +1,4 @@
+import EstimativaPeso from '@/components/EstimativaPeso'
 import { useState } from 'react'
 import { Download } from 'lucide-react'
 import PageHeader from '@/components/ui/PageHeader'
@@ -54,6 +55,7 @@ export default function Viaturas() {
 
   const colunas: Column<Viatura>[] = [
     { header: 'Matrícula', cell: (v) => <span className="plate text-xs">{v.matricula}</span> },
+    { header: 'Peso', cell: (v) => <EstimativaPeso matricula={v.matricula} /> },
     { header: 'Veículo', cell: (v) => <div><div className="font-medium">{[v.marca, v.modelo].filter(Boolean).join(' ') || '—'}</div><div className="text-[11.5px] text-muted tnum">{litros(v.capacidade)}</div></div> },
     ...(perfil !== 'transportadora' ? [{ header: 'Transportadora', cell: (v: Viatura) => v.transportadora } as Column<Viatura>] : []),
     { header: 'Estado', cell: (v) => <Tag tom={ESTADO[v.aprovacao]?.tom ?? 'neutral'}>{ESTADO[v.aprovacao]?.l ?? v.aprovacao}</Tag> },
