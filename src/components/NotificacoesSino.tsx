@@ -14,7 +14,7 @@ const quando = (s: string) =>
 
 export default function NotificacoesSino() {
   const { user } = useAuth()
-  const ativo = user ? ['admin', 'operador', 'transportadora'].includes(user.perfil) : false
+  const ativo = user ? ['admin', 'regulador', 'transportadora'].includes(user.perfil) : false
   const [d, setD] = useState<Res>({ nao_lidas: 0, itens: [] })
   const [aberto, setAberto] = useState(false)
   const anterior = useRef<number | null>(null)

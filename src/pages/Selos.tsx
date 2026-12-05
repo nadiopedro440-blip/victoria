@@ -19,7 +19,7 @@ const hora = (ts: string | null) =>
 export default function Selos() {
   useDados()
   const { user } = useAuth()
-  const podeAplicar = user?.perfil === 'instalacao' || user?.perfil === 'admin'
+  const podeAplicar = user?.perfil === 'fiscal' || user?.perfil === 'admin'
   const aguardam = operacoes.filter((o) => o.estado === 'autorizada')
   const [opA, setOpA] = useState('')
   const alvo = aguardam.some((o) => o.id === opA) ? opA : (aguardam[0]?.id ?? '')

@@ -22,8 +22,8 @@ interface DefPerfil {
 export const PERFIS: Record<Perfil, DefPerfil> = {
   admin: { label: 'Administrador central', nome: 'Administrador', entidade: 'Webtec Solution', inicio: '/', acesso: '*' },
   regulador: {
-    label: 'Entidade reguladora', nome: 'Inspector Regulador', entidade: 'IRDP', inicio: '/',
-    acesso: ['/', '/mapa', '/operacoes', '/alertas', '/transportadoras', '/viaturas', '/fiscalizacoes', '/relatorios', '/auditoria', '/consulta'],
+    label: 'Regulador (IRDP)', nome: 'Inspector Regulador', entidade: 'IRDP', inicio: '/',
+    acesso: ['/', '/sala-controlo', '/operacoes', '/alertas', '/transportadoras', '/viaturas', '/fiscalizacoes', '/relatorios', '/auditoria', '/consulta'],
   },
   operador: {
     label: 'Operador da central', nome: 'Operador de Turno', entidade: 'Central de monitorização', inicio: '/',
@@ -35,7 +35,7 @@ export const PERFIS: Record<Perfil, DefPerfil> = {
   },
   fiscal: {
     label: 'Fiscal (IRDP / Polícia Nacional)', nome: 'Fiscal', entidade: 'IRDP', inicio: '/scanner',
-    acesso: ['/scanner', '/pesagens', '/alertas', '/fiscal'],
+    acesso: ['/scanner', '/pesagens', '/selos', '/alertas', '/fiscal'],
   },
   instalacao: { label: 'Instalação (origem/destino)', nome: 'Responsável da instalação', entidade: 'Instalação', inicio: '/pesagens', acesso: ['/pesagens', '/selos', '/operacoes'] },
   policia: { label: 'Polícia Nacional', nome: 'Agente', entidade: 'Polícia Nacional', inicio: '/consulta', acesso: ['/consulta'] },

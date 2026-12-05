@@ -8,7 +8,7 @@ import * as A from '@/lib/acoes'
 const PERFIS = [
   { v: 'admin', l: 'Administrador central' },
   { v: 'regulador', l: 'Entidade reguladora' },
-  { v: 'operador', l: 'Operador da central' },
+  
   { v: 'transportadora', l: 'Transportadora' },
   { v: 'fiscal', l: 'Fiscal' },
 ]

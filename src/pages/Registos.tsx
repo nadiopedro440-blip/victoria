@@ -23,10 +23,10 @@ const optPosto = (): Opcao[] => postos.map((p) => ({ v: p.codigo, l: `${p.codigo
 const optPerfil = (): Opcao[] => [
   { v: 'admin', l: 'Administrador central' },
   { v: 'regulador', l: 'Entidade reguladora' },
-  { v: 'operador', l: 'Operador da central' },
+  
   { v: 'transportadora', l: 'Transportadora' },
   { v: 'fiscal', l: 'Fiscal' },
-  { v: 'instalacao', l: 'Instalação (origem/destino)' },
+  
   
   
   { v: 'motorista', l: 'Motorista' },
@@ -186,13 +186,22 @@ const CONTA: Def[] = [
   },
 ]
 
-const DEFS: Def[] = [...BASE, ...NOVOS.filter((d) => d.id !== 'operacao'), ...PEDIDOS, ...CONTA]
+const SALA: Def[] = [
+  {
+    id: 'sala_codigo', titulo: 'Código da sala',
+    campos: [{ k: 'email', label: 'Email do regulador', tipo: 'email', obrig: true }],
+    enviar: (v) => A.gerarCodigoSala(v.email ?? ''),
+  },
+]
+
+const DEFS: Def[] = [...BASE, ...NOVOS.filter((d) => d.id !== 'operacao'), ...PEDIDOS, ...CONTA, ...SALA]
 
 const textoOk = (id: string, d: unknown): string => {
   if (id === 'viatura_pedido' && d && typeof d === 'object') {
     const x = d as { matricula: string; dispositivo: string; codigo: string }
     return `Viatura ${x.matricula} registada. ID da unidade: ${x.dispositivo}. Código de emparelhamento: ${x.codigo} — copie-o agora, só aparece uma vez. A viatura fica ativa quando o hardware comunicar e o administrador aprovar.`
   }
+  if (id === 'sala_codigo') return `Código da sala: ${String(d)}. Entregue-o só ao titular: aparece uma vez e gerar outro invalida este.`
   if (id === 'motorista_pedido') return `Motorista ${String(d)} registado e autorizado. Crie a conta de acesso em Motoristas.`
   return d ? `Registado: ${String(d)}` : 'Registado.'
 }

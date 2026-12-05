@@ -20,12 +20,9 @@ type V = boolean | 'demo'
 const PERMISSOES = ['Ver', 'Criar operações', 'Autorizar partida', 'Fiscalizar no posto', 'Confirmar entrega', 'Tratar alertas', 'Pesar e selar', 'Cadastros', 'Auditoria', 'Consultar']
 const MATRIZ: { perfil: string; v: V[] }[] = [
   { perfil: 'Administrador central', v: [true, true, 'demo', 'demo', 'demo', true, 'demo', true, true, true] },
-  { perfil: 'Entidade reguladora', v: [true, false, false, false, false, true, false, false, true, true] },
-  { perfil: 'Operador da central', v: [true, true, true, false, true, true, false, false, false, false] },
+  { perfil: 'Regulador (IRDP) + sala de controlo', v: [true, false, false, false, false, true, false, false, true, true] },
   { perfil: 'Transportadora (só os seus dados)', v: [true, true, false, false, false, false, false, false, false, false] },
   { perfil: 'Fiscal (IRDP e Polícia Nacional)', v: [true, false, false, true, true, false, true, false, false, false] },
-  { perfil: 'Instalação (origem/destino)', v: [true, false, false, false, false, false, true, false, false, false] },
-  { perfil: 'Polícia Nacional / ANTT', v: [false, false, false, false, false, false, false, false, false, true] },
 ]
 
 export default function Configuracoes() {

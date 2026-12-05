@@ -24,7 +24,7 @@ export default function Pesagens() {
   useDados()
   const { user } = useAuth()
   const perfil = user?.perfil
-  const permitidos = perfil === 'admin' ? ['saida', 'posto', 'destino'] : perfil === 'instalacao' ? ['saida', 'destino'] : perfil === 'fiscal' ? ['posto'] : []
+  const permitidos = perfil === 'admin' ? ['saida', 'posto', 'destino'] : perfil === 'instalacao' ? ['saida', 'destino'] : perfil === 'fiscal' ? ['saida', 'posto', 'destino'] : []
   const [tipo, setTipo] = useState(permitidos[0] ?? 'saida')
   const [opSel, setOpSel] = useState('')
   const [peso, setPeso] = useState('')

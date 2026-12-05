@@ -228,3 +228,5 @@ export const eliminarMotorista = (id: string) => chamar<null>('eliminar_motorist
 
 export const motoristaIniciarViagem = (operacao: string, lat: number, lng: number) =>
   chamar<{ ok: boolean }>('motorista_iniciar_viagem', { p_operacao: operacao, p_lat: lat, p_lng: lng })
+// ---- sala de controlo ----
+export const gerarCodigoSala = (email: string) => chamar<string>('gerar_codigo_sala', { p_email: email })
