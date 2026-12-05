@@ -9,6 +9,7 @@ import { gerarSenha } from '@/lib/senha'
 import { useAuth } from '@/lib/auth'
 import NovoPosto from '@/components/NovoPosto'
 import EscalaCentral from '@/components/EscalaCentral'
+import EscalaPlanos from '@/components/EscalaPlanos'
 import NovoPontoPista from '@/components/NovoPontoPista'
 
 interface Posto { codigo: string; nome: string; estado: string }
@@ -116,6 +117,7 @@ export default function FiscalizacaoCentral() {
             { label: 'Agentes por completar', value: mon?.incompletos ?? 0, tone: 'warn', hint: `${mon?.alertas ?? 0} alertas abertos` },
           ]} />
           <NovoPosto />
+      <EscalaPlanos />
       <EscalaCentral />
       <NovoPontoPista />
       <Section title="Postos" subtitle="Actualizado de 10 em 10 segundos" bodyClassName="p-0">
