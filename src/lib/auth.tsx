@@ -36,7 +36,7 @@ export const PERFIS: Record<Perfil, DefPerfil> = {
   fiscalizacao: { label: 'Fiscalização (central)', nome: 'Chefia de fiscalização', entidade: 'IRDP / Polícia Nacional', inicio: '/fiscalizacao-central', acesso: ['/fiscalizacao-central', '/alertas', '/operacoes'] },
   fiscal: {
     label: 'Fiscal (agente)', nome: 'Fiscal', entidade: 'IRDP', inicio: '/',
-    acesso: ['/', '/scanner', '/pesagens', '/selos', '/fiscalizacoes', '/alertas', '/fiscal', '/meu-perfil'],
+    acesso: ['/', '/scanner', '/pesagens', '/selos', '/fiscalizacoes', '/alertas', '/fiscal', '/pontos-pista', '/meu-perfil'],
   },
   instalacao: { label: 'Instalação (origem/destino)', nome: 'Responsável da instalação', entidade: 'Instalação', inicio: '/pesagens', acesso: ['/pesagens', '/selos', '/operacoes'] },
   policia: { label: 'Polícia Nacional', nome: 'Agente', entidade: 'Polícia Nacional', inicio: '/consulta', acesso: ['/consulta'] },

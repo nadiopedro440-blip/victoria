@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/auth'
 const campo = 'mt-1 block w-full rounded-lg border border-line bg-elevated px-3 py-2.5 text-[13px]'
 const TIPOS: [string, string][] = [['origem', 'Origem'], ['posto', 'Posto'], ['bifurcacao', 'Bifurcação'], ['desvio', 'Desvio'], ['destino', 'Destino'], ['outro', 'Outro']]
 
-export default function NovoPontoPista() {
+export default function NovoPontoPista({ onFeito }: { onFeito?: () => void }) {
   const { user } = useAuth()
   const [tag, setTag] = useState('')
   const [nome, setNome] = useState('')
@@ -20,7 +20,7 @@ export default function NovoPontoPista() {
   useEffect(() => {
     void supabase.from('postos').select('codigo, nome').order('codigo').then(({ data }) => setPostos((data ?? []) as { codigo: string; nome: string }[]))
   }, [])
-  if (user?.perfil !== 'fiscalizacao') return null
+  if (user?.perfil !== 'fiscal') return null
 
   const registar = async () => {
     if (!tag.trim() || !nome.trim()) { setMsg({ ok: false, t: 'Indique a etiqueta e o nome.' }); return }
@@ -32,6 +32,7 @@ export default function NovoPontoPista() {
     if (!r.ok) { setMsg({ ok: false, t: r.erro ?? 'Não foi possível registar.' }); return }
     setMsg({ ok: true, t: `Ponto ${String(r.dados)} registado.` })
     setTag(''); setNome('')
+    onFeito?.()
   }
 
   return (
