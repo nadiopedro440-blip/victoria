@@ -9,6 +9,7 @@ import { alertas, operacoes, postos } from '@/data/mock'
 import { dispositivoDe } from '@/data/cadastros'
 import { ago, litros } from '@/lib/format'
 import QrOperacao from '@/components/QrOperacao'
+import HardwareViatura from '@/components/HardwareViatura'
 import RelatorioViagem from '@/components/RelatorioViagem'
 import PistaOperacao from '@/components/PistaOperacao'
 import MapaViagem from '@/components/MapaViagem'
@@ -146,6 +147,7 @@ export default function OperacaoDetalhe() {
           <PistaOperacao id={op.id} />
 
           <RelatorioViagem id={op.id} />
+          {user && ["admin", "regulador", "fiscalizacao", "fiscal", "transportadora"].includes(user.perfil) && <HardwareViatura matricula={op.matricula} />}
         </div>
 
         {verRisco && (

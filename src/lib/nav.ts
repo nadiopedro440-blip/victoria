@@ -1,4 +1,5 @@
 import {
+  Activity,
   CalendarClock,
   MapPin,
   LayoutDashboard, Map as MapIcon, Route as RouteIcon, BellRing,
@@ -28,6 +29,7 @@ export const NAV: NavGroup[] = [
       { to: '/mapa', label: 'Mapa e pista', icon: MapIcon, description: 'Trajeto em tempo real e posição nos pontos lidos.' },
       { to: '/nova-operacao', label: 'Nova operação', icon: Plus, description: 'Escolher viatura, origem, destino e rota, e criar a operação.' },
       { to: '/operacoes', label: 'Operações', icon: RouteIcon, description: 'Operações de transporte e relatório da viagem.' },
+      { to: '/hardware', label: 'Hardware', icon: Activity, description: 'GPS, rede e sensores reportados pelas unidades.' },
       { to: '/alertas', label: 'Alertas', icon: BellRing, description: 'Anomalias detectadas e ocorrências em tratamento.' },
     ],
   },
