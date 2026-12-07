@@ -335,7 +335,7 @@ bool emparelhar(const String& codigo) {
     setMsg(m); logar("Emparelhamento recusado: " + er); return false;
   }
   String d = jsonTol(r, "dispositivo"), c = jsonTol(r, "chave");
-  if (d == "" || c == "") { setMsg("Resposta inesperada do servidor."); logar("Resposta inesperada: " + r); return false; }
+  if (d == "" || c == "") { setMsg("Resposta inesperada do servidor: " + r.substring(0, r.length() > 120 ? 120 : r.length())); logar("Resposta inesperada: " + r); return false; }
   { Lock l; disp = d; chave = c; }
   nvs.putString("disp", d); nvs.putString("chave", c);   // o código nunca é guardado
   emparelhado = true;
