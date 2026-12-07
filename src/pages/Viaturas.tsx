@@ -10,7 +10,7 @@ import { litros } from '@/lib/format'
 import { exportCsv } from '@/lib/csv'
 import { useAuth } from '@/lib/auth'
 import { carregarDados, useDados } from '@/lib/dados'
-import { atribuirMotorista, decidirViatura } from '@/lib/acoes'
+import { atribuirMotorista, decidirViatura, novoCodigo } from '@/lib/acoes'
 
 const ESTADO: Record<string, { l: string; tom: 'ok' | 'warn' | 'info' | 'danger' }> = {
   pendente: { l: 'Aguarda hardware', tom: 'warn' },
@@ -30,6 +30,7 @@ export default function Viaturas() {
   const [escolha, setEscolha] = useState<Record<string, string>>({})
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null)
   const [a, setA] = useState(false)
+  const [codigos, setCodigos] = useState<Record<string, string>>({})
 
   const nome = (id: string | null) => motoristas.find((m) => m.id === id)?.nome ?? null
 
@@ -51,6 +52,17 @@ export default function Viaturas() {
     setA(false)
     setMsg(r.ok ? { ok: true, t: `Viatura ${v.matricula}: ${d === 'suspender' ? 'suspensa' : 'reativada'}.` } : { ok: false, t: r.erro ?? 'Não foi possível concluir.' })
     await carregarDados(true)
+  }
+
+  const gerarCodigo = async (v: Viatura) => {
+    setA(true)
+    setMsg(null)
+    const r = await novoCodigo(v.matricula)
+    setA(false)
+    const c = (r.dados as { codigo?: string } | null)?.codigo
+    if (!r.ok || !c) { setMsg({ ok: false, t: r.erro ?? 'Não foi possível gerar o código.' }); return }
+    setCodigos((x) => ({ ...x, [v.matricula]: c }))
+    setMsg({ ok: true, t: `Código de ${v.matricula} gerado. Copie-o agora: só aparece uma vez, e gerar outro invalida este.` })
   }
 
   const colunas: Column<Viatura>[] = [
@@ -77,6 +89,15 @@ export default function Viaturas() {
       },
     },
     { header: 'Unidade', cell: (v) => <span className="font-mono text-[12px] text-muted">{v.dispositivo ?? '—'}</span> },
+    ...(gere ? [{
+      header: 'Hardware',
+      cell: (v: Viatura) => v.aprovacao === 'rejeitada' ? null : (
+        <div>
+          <button className="btn !py-1.5 !px-2.5 text-xs" disabled={a} onClick={() => void gerarCodigo(v)}>Código do hardware</button>
+          {codigos[v.matricula] && <div className="mt-2 select-all font-mono text-[13px] font-bold tracking-wider">{codigos[v.matricula]}</div>}
+        </div>
+      ),
+    } as Column<Viatura>] : []),
     ...(admin
       ? [{
           header: 'Controlo',

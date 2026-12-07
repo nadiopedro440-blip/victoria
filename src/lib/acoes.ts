@@ -254,3 +254,5 @@ export const retirarFiscalEscala = (escala: number, fiscal: string) =>
   chamar<number>('central_retirar_fiscal_escala', { p_escala: escala, p_fiscal: fiscal })
 
 export const apagarEscala = (escala: number) => chamar<null>('central_apagar_escala', { p_escala: escala })
+export const editarTransportadora = (a: { id: string; nome: string; nif: string; licenca: string; estado: string; contacto: string }) =>
+  chamar<null>('editar_transportadora', { p_id: a.id, p_nome: a.nome, p_nif: a.nif, p_licenca: a.licenca, p_estado: a.estado, p_contacto: a.contacto })
