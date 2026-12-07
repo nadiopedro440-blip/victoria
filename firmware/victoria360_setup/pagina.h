@@ -65,6 +65,11 @@ button{font:inherit;cursor:pointer}
 .row2{display:flex;gap:10px}
 footer{margin-top:18px;text-align:center;font-size:12px;color:var(--mut)}
 [hidden]{display:none!important}
+.rl{display:grid;gap:6px;margin:8px 0}
+.rl button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:10px 12px;border:1px solid rgba(128,128,128,.35);border-radius:10px;background:transparent;color:inherit;font:inherit;text-align:left}
+.rl button.sel{border-color:#ff6a1f}
+.rl .q{opacity:.7;font-size:12px;white-space:nowrap}
+.rl .m{opacity:.7;padding:6px 2px;font-size:13px}
 </style></head><body>
 
 <div id="vl"><header><div class="mark">VICTORIA<b>360</b><span class="sub">Setup</span></div></header>
@@ -164,13 +169,31 @@ function tabs(t){tab=t;['inst','diag','log','man'].forEach(k=>{$('s_'+k).hidden=
  if(t==='log')carregarLog();if(t==='man')popularMod();if(t==='diag')diag()}
 function redeHtml(p){return '<div class="seg"><button type="button" id="'+p+'c0" onclick="setCanal(\''+p+'\',0)">Rede móvel</button><button type="button" id="'+p+'c1" onclick="setCanal(\''+p+'\',1)">Wi-Fi</button></div>'+
  '<div id="'+p+'mv"><label class="k" for="'+p+'op">Operadora</label><select id="'+p+'op"><option>Unitel</option><option>Africell</option><option>Movicel</option><option>Outra</option></select>'+
- '<label class="k" for="'+p+'apn">APN</label><input id="'+p+'apn" autocapitalize="none" autocomplete="off" placeholder="Indicado pela operadora">'+
+ '<label class="k" for="'+p+'apn">APN <span class="o">(em branco = detetar pelo cartão)</span></label><input id="'+p+'apn" autocapitalize="none" autocomplete="off" placeholder="Automático">'+
  '<label class="k" for="'+p+'pin">PIN do cartão SIM <span class="o">(opcional; em branco mantém; - remove)</span></label><input id="'+p+'pin" type="password" inputmode="numeric" autocomplete="off"></div>'+
- '<div id="'+p+'wf" hidden><label class="k" for="'+p+'ws">Nome da rede Wi-Fi</label><input id="'+p+'ws" autocapitalize="none" autocomplete="off">'+
+ '<div id="'+p+'wf" hidden><button type="button" class="btn g" id="'+p+'sc" onclick="procurarRedes(\''+p+'\')">Procurar redes</button><div class="rl" id="'+p+'rl"></div><label class="k" for="'+p+'ws">Rede escolhida <span class="o">(toque numa rede da lista ou escreva o nome)</span></label><input id="'+p+'ws" autocapitalize="none" autocomplete="off">'+
  '<label class="k" for="'+p+'wp">Palavra-passe do Wi-Fi <span class="o">(em branco mantém a atual)</span></label><input id="'+p+'wp" type="password" autocomplete="off"></div>'+
  '<button class="btn g" id="'+p+'bt" onclick="testarRede(\''+p+'\')">Guardar e testar comunicação</button>'+
  '<div class="err" id="'+p+'er" hidden></div><div class="tl" id="'+p+'tl"></div>'}
 function setCanal(p,c){cn[p]=c;$(p+'c0').className=c===0?'on':'';$(p+'c1').className=c===1?'on':'';$(p+'mv').hidden=c===1;$(p+'wf').hidden=c===0}
+async function procurarRedes(p){
+  const b=$(p+'sc'),l=$(p+'rl');if(b.disabled)return;
+  b.disabled=true;b.textContent='A procurar...';
+  l.innerHTML='<div class="m">A procurar redes. Se a página parar de responder uns segundos, é normal: a placa muda de canal durante a procura.</div>';
+  let r=null,msg='';
+  try{await api('/api/redes?novo=1')}catch(x){}
+  for(let i=0;i<25&&r===null&&!msg;i++){
+    await new Promise(z=>setTimeout(z,900));
+    try{const d=await api('/api/redes');if(!d.ok)msg=d.msg||'A procura falhou.';else if(!d.a)r=d.r}catch(x){}
+  }
+  b.disabled=false;b.textContent='Procurar redes';l.innerHTML='';
+  if(r===null){l.innerHTML='<div class="m">'+esc(msg||'Sem resposta. Carregue de novo em Procurar redes. Se o telemóvel saiu da VICTORIA360-SETUP, volte a ligá-lo.')+'</div>';return}
+  if(!r.length){l.innerHTML='<div class="m">Nenhuma rede de 2,4 GHz encontrada. Aproxime a placa do router e tente de novo.</div>';return}
+  r.sort((a,c)=>c.q-a.q).forEach(x=>{const e=document.createElement('button');e.type='button';e.dataset.s=x.s;
+    e.innerHTML='<span></span><span class="q"></span>';e.firstChild.textContent=x.s;
+    e.lastChild.textContent=(x.a?'🔒 ':'')+(x.q>=-60?'sinal forte':x.q>=-75?'sinal médio':'sinal fraco');
+    e.onclick=()=>escolherRede(p,x.s);l.appendChild(e)})}
+function escolherRede(p,s){$(p+'ws').value=s;[...$(p+'rl').children].forEach(c=>c.classList.toggle('sel',c.dataset.s===s));$(p+'wp').focus()}
 function popularRede(p){if(rp[p]||!S)return;rp[p]=1;setCanal(p,S.canal===1?1:0);$(p+'op').value=S.cfg.op||'Unitel';$(p+'apn').value=S.cfg.apn||'';
  $(p+'ws').value=S.cfg.wssid||'';$(p+'pin').placeholder=S.cfg.pin?'PIN definido':'Sem PIN'}
 function testeHtml(){if(!S||!S.teste||S.teste.est===0)return '';const NP=S.canal===1?NPW:NPM;
@@ -195,7 +218,7 @@ function ir(n){for(let i=1;i<=3;i++){$('p'+i).hidden=i!==n;const c=$('c'+i);c.cl
  $('prog').hidden=true;flow=false}
 async function testarRede(p){const c=cn[p]===undefined?(S&&S.canal===1?1:0):cn[p],e=$(p+'er');e.hidden=true;let b;
  if(c===1){const ws=$(p+'ws').value.trim();if(!ws){e.textContent='Indique o nome da rede Wi-Fi.';e.hidden=false;return}b={canal:1,ws,wp:$(p+'wp').value}}
- else{const apn=$(p+'apn').value.trim();if(!apn){e.textContent='Indique o APN da operadora.';e.hidden=false;return}b={canal:0,op:$(p+'op').value,apn,pin:$(p+'pin').value}}
+ else{const apn=$(p+'apn').value.trim();b={canal:0,op:$(p+'op').value,apn,pin:$(p+'pin').value}}
  try{const d=await api('/api/rede',b);
   if(!d.ok){e.textContent=d.msg;e.hidden=false;return}$(p+'pin').value='';$(p+'wp').value='';rp[p]=0;
   const t=await api('/api/testar',{});if(!t.ok){e.textContent=t.msg;e.hidden=false;return}

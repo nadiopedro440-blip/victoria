@@ -9,6 +9,7 @@
 #endif
 
 #include <WiFi.h>
+#include "apn_auto.h"
 #include <WebServer.h>
 #include <Preferences.h>
 #include <WiFiClientSecure.h>
@@ -234,7 +235,18 @@ void tlsModem() {
 }
 bool dadosMoveis(String& d) {
   String apn; { Lock l; apn = cfg.apn; }
-  if (apn == "") { d = "Defina o APN da operadora."; return false; }
+  if (apn == "") {
+    String imsi = modem.getIMSI();
+    const OpAngola* o = operadoraPorImsi(imsi);
+    if (!o) {
+      d = imsi.length() < 5 ? String("Não foi possível ler o cartão SIM. Indique o APN à mão.")
+                            : "Operadora não reconhecida (código " + imsi.substring(0, 5) + "). Indique o APN à mão.";
+      return false;
+    }
+    apn = o->apn;
+    { Lock l; cfg.apn = apn; cfg.op = o->nome; }
+    logar(String("APN automático: ") + o->nome + " (" + apn + ")");
+  }
   if (apn != apnAtivo && modem.isGprsConnected()) modem.gprsDisconnect();
   if (!modem.isGprsConnected()) {
     if (!modem.gprsConnect(apn.c_str(), "", "")) {
@@ -272,7 +284,15 @@ bool ligarWifi(String& d) {
     unsigned long t = millis();
     while (WiFi.status() != WL_CONNECTED && millis() - t < 20000) delay(250);
   }
-  if (WiFi.status() != WL_CONNECTED) { d = "Não ligou ao Wi-Fi. Verifique o nome da rede e a palavra-passe."; return false; }
+  if (WiFi.status() != WL_CONNECTED) {
+    wl_status_t st = WiFi.status();
+    logar("Wi-Fi: não ligou (estado " + String((int)st) + ")");
+    if (st == WL_NO_SSID_AVAIL) d = "Rede \"" + ws + "\" não encontrada. A placa só liga a redes de 2,4 GHz. Confirme o nome e a distância ao router.";
+    else if (st == WL_CONNECT_FAILED) d = "O router recusou a ligação. Confirme a palavra-passe (a placa não liga a redes só WPA3).";
+    else d = "Não ligou ao Wi-Fi em 20 s. Pode ser a palavra-passe, uma rede de 5 GHz ou sinal fraco. Escolha a rede na lista e volte a tentar.";
+    WiFi.disconnect();
+    return false;
+  }
   d = WiFi.SSID() + " · " + String(WiFi.RSSI()) + " dBm";
   return true;
 }
@@ -515,7 +535,7 @@ void apiRede() {
   }
   String op = web.arg("op"), apn = web.arg("apn"), pin = web.arg("pin");
   apn.trim(); pin.trim();
-  if (apn.length() == 0 || apn.length() > 60) { js(200, "{\"ok\":false,\"msg\":\"Indique o APN da operadora.\"}"); return; }
+  if (apn.length() > 60) { js(200, "{\"ok\":false,\"msg\":\"Indique o APN da operadora.\"}"); return; }
   for (size_t i = 0; i < apn.length(); i++) {
     char c = apn[i];
     if (!(isalnum(c) || c == '.' || c == '-' || c == '_')) { js(200, "{\"ok\":false,\"msg\":\"APN inválido: use só letras, números, ponto, hífen e sublinhado.\"}"); return; }
@@ -536,6 +556,36 @@ void apiRede() {
   linkOk = false; { Lock l; teste.est = 0; }
   logar("Rede móvel configurada: " + op);
   js(200, "{\"ok\":true}");
+}
+// ---- procura de redes Wi-Fi (assincrona, so 2,4 GHz) ----
+void apiRedes() {
+  AUTH(1);
+  if (teste.est == 1) { js(200, "{\"ok\":false,\"msg\":\"Há um teste em curso. Aguarde.\"}"); return; }
+  if (web.arg("novo") == "1") {
+    WiFi.scanDelete();
+    WiFi.scanNetworks(true, false, false, 300);
+    js(200, "{\"ok\":true,\"a\":true,\"r\":[]}"); return;
+  }
+  int n = WiFi.scanComplete();
+  if (n == WIFI_SCAN_RUNNING) { js(200, "{\"ok\":true,\"a\":true,\"r\":[]}"); return; }
+  if (n < 0) { js(200, "{\"ok\":false,\"msg\":\"A procura de redes falhou. Tente de novo.\"}"); return; }
+  String j = "{\"ok\":true,\"a\":false,\"r\":[";
+  int dados = 0;
+  for (int i = 0; i < n && dados < 20; i++) {
+    String s = WiFi.SSID(i);
+    if (s.length() == 0) continue;
+    bool melhor = true;
+    for (int k = 0; k < n; k++) {
+      if (k != i && WiFi.SSID(k) == s && (WiFi.RSSI(k) > WiFi.RSSI(i) || (WiFi.RSSI(k) == WiFi.RSSI(i) && k < i))) { melhor = false; break; }
+    }
+    if (!melhor) continue;
+    if (dados > 0) j += ",";
+    j += "{\"s\":\"" + esc(s) + "\",\"q\":" + String(WiFi.RSSI(i)) + ",\"a\":" + String(WiFi.encryptionType(i) != WIFI_AUTH_OPEN ? 1 : 0) + "}";
+    dados++;
+  }
+  j += "]}";
+  WiFi.scanDelete();
+  js(200, j);
 }
 void apiTestar() {
   AUTH(1);
@@ -602,6 +652,7 @@ void iniciarPortal() {
   web.on("/api/testar", HTTP_POST, apiTestar);     web.on("/api/associar", HTTP_POST, apiAssociar);
   web.on("/api/log", HTTP_GET, apiLog);            web.on("/api/concluir", HTTP_POST, apiConcluir);
   web.on("/api/config", HTTP_POST, apiConfig);
+  web.on("/api/redes", HTTP_GET, apiRedes);
   web.on("/api/senhas", HTTP_POST, apiSenhas);     web.on("/api/desassociar", HTTP_POST, apiDesassociar);
   web.on("/api/repor", HTTP_POST, apiRepor);
   web.onNotFound([]() { web.sendHeader("Location", "/"); web.send(302, "text/plain", ""); });
