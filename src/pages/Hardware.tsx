@@ -1,3 +1,4 @@
+import CodigosHardware from '@/components/CodigosHardware'
 import { useState } from 'react'
 import PageHeader from '@/components/ui/PageHeader'
 import HardwareViatura from '@/components/HardwareViatura'
@@ -20,6 +21,7 @@ export default function Hardware() {
         </select>
       </label>
       {sel ? <HardwareViatura matricula={sel} /> : <div className="card p-5 text-sm text-muted">Ainda não há viaturas.</div>}
+    <CodigosHardware so="transportadora" />
     </>
   )
 }

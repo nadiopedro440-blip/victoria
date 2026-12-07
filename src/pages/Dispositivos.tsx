@@ -1,3 +1,4 @@
+import CodigosHardware from '@/components/CodigosHardware'
 import { Cpu, Download, ShieldAlert, Wifi, WifiOff } from 'lucide-react'
 import PageHeader from '@/components/ui/PageHeader'
 import StatStrip from '@/components/ui/StatStrip'
@@ -48,6 +49,7 @@ export default function Dispositivos() {
         searchText={(d) => `${d.id} ${d.matricula} ${d.firmware}`}
         searchPlaceholder="Pesquisar equipamento ou matrícula…"
       />
+    <CodigosHardware so="admin" />
     </>
   )
 }

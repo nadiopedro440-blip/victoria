@@ -256,3 +256,18 @@ export const retirarFiscalEscala = (escala: number, fiscal: string) =>
 export const apagarEscala = (escala: number) => chamar<null>('central_apagar_escala', { p_escala: escala })
 export const editarTransportadora = (a: { id: string; nome: string; nif: string; licenca: string; estado: string; contacto: string }) =>
   chamar<null>('editar_transportadora', { p_id: a.id, p_nome: a.nome, p_nif: a.nif, p_licenca: a.licenca, p_estado: a.estado, p_contacto: a.contacto })
+// ---- codigo do hardware: ver outra vez ----
+export interface CodigoHw {
+  matricula: string
+  dispositivo: string
+  transportadora: string | null
+  aprovacao: string
+  associada: boolean
+  estado: 'nenhum' | 'usado' | 'valido' | 'expirado'
+  codigo: string | null
+  expira_em: string | null
+  usado_em: string | null
+}
+export const listarCodigosHardware = () => chamar<CodigoHw[]>('codigos_hardware', {})
+export const gerarNovoCodigoHardware = (matricula: string) =>
+  chamar<{ codigo: string }>('novo_codigo_emparelhamento', { p_matricula: matricula })

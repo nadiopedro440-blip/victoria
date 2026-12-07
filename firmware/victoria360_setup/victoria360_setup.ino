@@ -328,6 +328,11 @@ bool emparelhar(const String& codigo) {
   String r;
   String corpo = "{\"p_codigo\":\"" + codigo + "\",\"p_firmware\":\"" + FW + "\"}";
   if (!post("emparelhar_dispositivo", corpo, r)) { String m = erroServidor(r); setMsg(m); logar("Emparelhamento recusado: " + m); return false; }
+  String er = campoJson(r, "erro");
+  if (er != "") {
+    String m = er.indexOf("expirado") >= 0 ? String("Código inválido ou expirado. Confirme o código atual na plataforma, ou gere um novo.") : "Código recusado: " + er;
+    setMsg(m); logar("Emparelhamento recusado: " + er); return false;
+  }
   String d = campoJson(r, "dispositivo"), c = campoJson(r, "chave");
   if (d == "" || c == "") { setMsg("Resposta inesperada do servidor."); logar("Resposta inesperada: " + r); return false; }
   { Lock l; disp = d; chave = c; }
