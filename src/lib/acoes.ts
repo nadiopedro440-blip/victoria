@@ -283,8 +283,12 @@ export interface ManutRemota {
   cmd_estado: 'pendente' | 'entregue' | 'executado' | 'falhou' | 'cancelado' | 'expirado' | null
   cmd_expira_em: string | null
   cmd_resultado: string | null
+  rede: string | null
+  cmd_tipo: string | null
 }
 export const listarManutencaoRemota = () => chamar<ManutRemota[]>('manutencao_remota_lista', {})
 export const pedirManutencaoRemota = (matricula: string, motivo: string, forcar: boolean) =>
   chamar<{ id: number; expira_em: string }>('pedir_manutencao_remota', { p_matricula: matricula, p_motivo: motivo, p_forcar: forcar })
 export const cancelarManutencaoRemota = (id: number) => chamar<null>('cancelar_manutencao_remota', { p_id: id })
+export const pedirReconfiguracaoRemota = (matricula: string, motivo: string, forcar: boolean) =>
+  chamar<{ id: number; expira_em: string }>('pedir_reconfiguracao_remota', { p_matricula: matricula, p_motivo: motivo, p_forcar: forcar })
