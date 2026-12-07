@@ -10,6 +10,10 @@
 
 #include <WiFi.h>
 #include "json_tol.h"
+// MANUT_REMOTA
+volatile bool soLeitura = false;
+volatile unsigned long abrirRemoto = 0;
+bool bloqLeitura();
 #include "apn_auto.h"
 #include <WebServer.h>
 #include <Preferences.h>

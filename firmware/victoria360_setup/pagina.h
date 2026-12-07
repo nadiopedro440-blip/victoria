@@ -288,7 +288,7 @@ function testeHtml(){if(!S||!S.teste||S.teste.est===0)return '';const NP=S.canal
  return S.teste.p.map((p,i)=>'<div class="tr"><span class="ic i'+p.s+'"></span><div><div>'+NP[i]+'</div><div class="dt">'+esc(p.d)+'</div></div></div>').join('')}
 function pintar(){if(!S)return;
  $('hid').textContent=S.id;
- $('hmodo').innerHTML=st(({instalacao:'Instalação',operacao:'Operação',manutencao:'Manutenção'})[S.modo]||S.modo,S.modo==='operacao'?'ok':'wa');
+ $('hmodo').innerHTML=st(({instalacao:'Instalação',operacao:'Operação',manutencao:'Manutenção',leitura:'Consulta'})[S.modo]||S.modo,S.modo==='operacao'?'ok':'wa');
  $('hemp').innerHTML=S.emp?st('Associada a '+esc(S.disp),'ok'):st('Não associada','wa');
  $('hnv').textContent=S.nv===2?'Administrador de manutenção':'Técnico de instalação';
  $('t_man').hidden=S.nv<2;
@@ -302,6 +302,7 @@ function pintar(){if(!S)return;
  if(flow)pintarProg();
  if(tab==='diag')diag();
  if(tab==='log')carregarLog()}
+function estLeit(){if(!S||S.modo!=='leitura')return;$('t_inst').hidden=true;$('t_man').hidden=true;if(tab==='inst'||tab==='man')tabs('diag')}
 function ir(n){for(let i=1;i<=3;i++){$('p'+i).hidden=i!==n;const c=$('c'+i);c.className='stp'+(i===n?' on':i<n?' dn':'');c.firstChild.textContent=i<n?'✓':String(i)}
  $('prog').hidden=true;flow=false}
 async function testarRede(p){const c=cn[p]===undefined?(S&&S.canal===1?1:0):cn[p],e=$(p+'er');e.hidden=true;let b;

@@ -1,3 +1,4 @@
+import ManutencaoRemota from '@/components/ManutencaoRemota'
 import CodigosHardware from '@/components/CodigosHardware'
 import { Cpu, Download, ShieldAlert, Wifi, WifiOff } from 'lucide-react'
 import PageHeader from '@/components/ui/PageHeader'
@@ -50,6 +51,7 @@ export default function Dispositivos() {
         searchPlaceholder="Pesquisar equipamento ou matrícula…"
       />
     <CodigosHardware so="admin" />
+    <ManutencaoRemota />
     </>
   )
 }

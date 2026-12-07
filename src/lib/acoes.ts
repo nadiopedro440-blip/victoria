@@ -273,3 +273,18 @@ export const gerarNovoCodigoHardware = (matricula: string) =>
   chamar<{ codigo: string }>('novo_codigo_emparelhamento', { p_matricula: matricula })
 export const regenerarCodigoHardware = (matricula: string) =>
   chamar<{ codigo: string }>('novo_codigo_emparelhamento', { p_matricula: matricula, p_regenerar: true })
+// ---- manutencao remota da unidade (so admin) ----
+export interface ManutRemota {
+  matricula: string
+  dispositivo: string
+  ultima_comunicacao: string | null
+  operacao: string | null
+  cmd_id: number | null
+  cmd_estado: 'pendente' | 'entregue' | 'executado' | 'falhou' | 'cancelado' | 'expirado' | null
+  cmd_expira_em: string | null
+  cmd_resultado: string | null
+}
+export const listarManutencaoRemota = () => chamar<ManutRemota[]>('manutencao_remota_lista', {})
+export const pedirManutencaoRemota = (matricula: string, motivo: string, forcar: boolean) =>
+  chamar<{ id: number; expira_em: string }>('pedir_manutencao_remota', { p_matricula: matricula, p_motivo: motivo, p_forcar: forcar })
+export const cancelarManutencaoRemota = (id: number) => chamar<null>('cancelar_manutencao_remota', { p_id: id })
