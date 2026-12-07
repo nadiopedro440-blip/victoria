@@ -271,3 +271,5 @@ export interface CodigoHw {
 export const listarCodigosHardware = () => chamar<CodigoHw[]>('codigos_hardware', {})
 export const gerarNovoCodigoHardware = (matricula: string) =>
   chamar<{ codigo: string }>('novo_codigo_emparelhamento', { p_matricula: matricula })
+export const regenerarCodigoHardware = (matricula: string) =>
+  chamar<{ codigo: string }>('novo_codigo_emparelhamento', { p_matricula: matricula, p_regenerar: true })

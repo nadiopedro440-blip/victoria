@@ -3,7 +3,7 @@ import { Copy } from 'lucide-react'
 import Section from '@/components/ui/Section'
 import Tag from '@/components/ui/Tag'
 import EstadoVazio from '@/components/ui/EstadoVazio'
-import { gerarNovoCodigoHardware, listarCodigosHardware, type CodigoHw } from '@/lib/acoes'
+import { regenerarCodigoHardware, listarCodigosHardware, type CodigoHw } from '@/lib/acoes'
 import { useAuth } from '@/lib/auth'
 
 const dia = (s: string | null) =>
@@ -32,7 +32,7 @@ export default function CodigosHardware({ so }: { so: 'admin' | 'transportadora'
   const gerar = async (r: CodigoHw) => {
     if (r.estado === 'valido' && confirmar !== r.matricula) { setConfirmar(r.matricula); return }
     setA(true); setConfirmar(null); setErro('')
-    const x = await gerarNovoCodigoHardware(r.matricula)
+    const x = await regenerarCodigoHardware(r.matricula)
     setA(false)
     if (!x.ok) { setErro(x.erro ?? 'Não foi possível gerar o código.'); return }
     await carregar()
