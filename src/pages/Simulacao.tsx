@@ -6,11 +6,12 @@ import Section from '@/components/ui/Section'
 import MapaSim, { type ModoClique } from '@/components/sim/MapaSim'
 import HardwareSim from '@/components/sim/HardwareSim'
 import GraficosSim from '@/components/sim/GraficosSim'
+import PainelOcorrencias from '@/components/sim/PainelOcorrencias'
 import EscolhaPonto, { type LocalReg, type Ponto } from '@/components/sim/EscolhaPonto'
 import type { Camara } from '@/components/sim/Cena3D'
 import {
   CENARIOS, CONFIG_BASE, PRODUTOS, Simulador, em, linhaReta, prepararRota, projetar, rarefazer, visDe, visInicial,
-  type Amost, type Config, type LatLng, type Snap, type TipoOcorrencia, type Vis,
+  type Amost, type Config, type LatLng, type Snap, type Vis,
 } from '@/lib/simulacao/motor'
 import { viaturas, motoristas } from '@/data/cadastros'
 import { supabase } from '@/lib/supabase'
@@ -25,15 +26,6 @@ const FASES: Record<string, string> = {
   pronto: 'Pronto', carregamento: 'Carregamento no terminal', transito: 'Em trânsito', posto: 'Fiscalização no posto',
   retida: 'Retida: aguarda o fiscal', descarga: 'Descarga no destino', concluida: 'Concluída',
 }
-const OCS: { tipo: TipoOcorrencia; nome: string }[] = [
-  { tipo: 'desvio', nome: 'Desvio de rota' }, { tipo: 'paragem', nome: 'Paragem fora de ponto' },
-  { tipo: 'frenagem', nome: 'Travagem brusca' }, { tipo: 'tombamento', nome: 'Tombamento' },
-  { tipo: 'tampa', nome: 'Abrir tampa' }, { tipo: 'valvula', nome: 'Abrir válvula' },
-  { tipo: 'queda', nome: 'Retirar combustível' }, { tipo: 'aumento', nome: 'Acrescentar combustível' },
-  { tipo: 'selo', nome: 'Rasgar selo QR' }, { tipo: 'gas', nome: 'Vapores' },
-  { tipo: 'comunicacao', nome: 'Perda de comunicação' }, { tipo: 'gps', nome: 'Interferência GPS' },
-  { tipo: 'energia', nome: 'Corte de energia' }, { tipo: 'vibracao', nome: 'Vibração anormal' },
-]
 const EXEMPLOS: { nome: string; o: Ponto; d: Ponto }[] = [
   { nome: 'Luanda → Catete', o: { nome: 'Luanda', lat: -8.8383, lng: 13.2344 }, d: { nome: 'Catete', lat: -9.1, lng: 13.7 } },
   { nome: 'Luanda → Caxito', o: { nome: 'Luanda', lat: -8.8383, lng: 13.2344 }, d: { nome: 'Caxito', lat: -8.5786, lng: 13.6644 } },
@@ -81,7 +73,7 @@ export default function Simulacao() {
   const [graf, setGraf] = useState<Amost[]>([])
   const [relatorio, setRelatorio] = useState(false)
   const [fs, setFs] = useState(false)
-  const [oc, setOc] = useState({ comp: 1, litros: 400, minutos: 20, km: 5 })
+
 
   const prod = PRODUTOS.find((p) => p.nome === cfg.produto) ?? PRODUTOS[0]!
   const rotaPrep = useMemo(() => (rota && rota.length > 1 ? prepararRota(rota) : null), [rota])
@@ -456,37 +448,7 @@ export default function Simulacao() {
 
           {aba === 'hardware' && <HardwareSim snap={snap} cfg={cfg} />}
 
-          {aba === 'ocorrencias' && (
-            <div className="space-y-4">
-              <Section title="Injetar ocorrência" subtitle="Muda o que o equipamento mede; os alertas vêm das regras da plataforma">
-                <div className="grid grid-cols-2 gap-3">
-                  <Campo label="Compartimento">
-                    <select className={campo} value={oc.comp} onChange={(e) => setOc((o) => ({ ...o, comp: Number(e.target.value) }))}>
-                      {Array.from({ length: cfg.ncomp }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
-                    </select>
-                  </Campo>
-                  <Campo label="Litros"><input className={campo} value={oc.litros} onChange={(e) => setOc((o) => ({ ...o, litros: num(e.target.value, 400) }))} /></Campo>
-                  <Campo label="Duração (min)"><input className={campo} value={oc.minutos} onChange={(e) => setOc((o) => ({ ...o, minutos: num(e.target.value, 20) }))} /></Campo>
-                  <Campo label="Desvio (km)"><input className={campo} value={oc.km} onChange={(e) => setOc((o) => ({ ...o, km: num(e.target.value, 5) }))} /></Campo>
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  {OCS.map((x) => (
-                    <button key={x.tipo} type="button" className="btn !py-2 text-xs" disabled={!ativa} onClick={() => simRef.current?.injetar(x.tipo, oc)}>{x.nome}</button>
-                  ))}
-                </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" className="btn text-xs" disabled={!ativa} onClick={() => simRef.current?.terminarOcorrencias()}>Terminar ocorrências</button>
-                  {snap?.aguarda && <button type="button" className="btn btn-primary text-xs" onClick={() => simRef.current?.autorizar()}>Fiscal autoriza a continuação</button>}
-                </div>
-                {!ativa && <p className="mt-2 text-xs text-muted">As ocorrências ficam disponíveis durante a operação.</p>}
-                {snap && snap.ocorrencias.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {snap.ocorrencias.map((o) => <span key={o} className="badge badge-warn">{o}</span>)}
-                  </div>
-                )}
-              </Section>
-            </div>
-          )}
+          {aba === 'ocorrencias' && <PainelOcorrencias simRef={simRef} snap={snap} cfg={cfg} ativa={ativa} />}
 
           {aba === 'registo' && (
             <div className="space-y-4">

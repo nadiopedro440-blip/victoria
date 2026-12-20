@@ -439,6 +439,48 @@ export class Simulador {
     this.log('registo', `Ocorrência simulada: ${NOMES[tipo]}`, `${txt}. O equipamento e a plataforma reagem como numa operação real.`)
   }
 
+  detalheAtivas(): { chave: string; nome: string; info: string; resta: number }[] {
+    const r: { chave: string; nome: string; info: string; resta: number }[] = []
+    const T = this.T, t = this.t
+    const add = (chave: string, tipo: TipoOcorrencia, fim: number, info = '') => {
+      if (t < fim) r.push({ chave, nome: NOMES[tipo], info, resta: fim - t })
+    }
+    add('desvio', 'desvio', T.desvio, `${f1(this.offAlvo / 1000)} km da rota`)
+    add('paragem', 'paragem', T.parada)
+    add('tombamento', 'tombamento', T.tomba)
+    this.Ttampa.forEach((x, i) => add(`tampa${i}`, 'tampa', x, `Compartimento ${i + 1}`))
+    add('valvula', 'valvula', T.valv)
+    this.fluxos.forEach((f) => {
+      const tp: TipoOcorrencia = f.taxa < 0 ? 'queda' : 'aumento'
+      if (t < f.ate) r.push({ chave: `${tp}${f.comp}`, nome: NOMES[tp], info: `Compartimento ${f.comp + 1} · ${f0((f.ate - t) * 3)} L por completar`, resta: f.ate - t })
+    })
+    add('gas', 'gas', T.gas)
+    add('comunicacao', 'comunicacao', T.com)
+    add('gps', 'gps', T.gps)
+    add('energia', 'energia', T.energia)
+    add('vibracao', 'vibracao', T.vib)
+    return r
+  }
+
+  terminarUma(chave: string) {
+    const T = this.T
+    if (chave === 'desvio') { T.desvio = 0; this.offAlvo = 0 }
+    else if (chave === 'paragem') T.parada = 0
+    else if (chave === 'tombamento') T.tomba = 0
+    else if (chave === 'valvula') T.valv = 0
+    else if (chave === 'gas') T.gas = 0
+    else if (chave === 'comunicacao') T.com = 0
+    else if (chave === 'gps') T.gps = 0
+    else if (chave === 'energia') T.energia = 0
+    else if (chave === 'vibracao') T.vib = 0
+    else if (chave.startsWith('tampa')) this.Ttampa[Number(chave.slice(5))] = 0
+    else if (chave.startsWith('queda') || chave.startsWith('aumento')) {
+      const c = Number(chave.replace(/\D/g, ''))
+      const sinal = chave.startsWith('queda') ? -1 : 1
+      this.fluxos = this.fluxos.filter((f) => !(f.comp === c && Math.sign(f.taxa) === sinal))
+    }
+  }
+
   terminarOcorrencias() {
     this.T = { desvio: 0, parada: 0, frenagem: 0, tomba: 0, valv: 0, gas: 0, com: 0, gps: 0, energia: 0, vib: 0 }
     this.Ttampa = this.Ttampa.map(() => 0)
