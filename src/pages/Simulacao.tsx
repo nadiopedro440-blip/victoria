@@ -130,7 +130,7 @@ export default function Simulacao() {
       const dt = Math.min((agora - ult) / 1000, 0.05)
       ult = agora
       const s = simRef.current
-      if (s && !pausaRef.current) { s.avancar(Math.min(dt * velRef.current, 12)); visRef.current = visDe(s); posRef.current = s.pos }
+      if (s && !pausaRef.current) { s.avancar(Math.min(dt * (s.fase === 'carregamento' ? Math.max(velRef.current, 40) : velRef.current), 12)); visRef.current = visDe(s); posRef.current = s.pos }
     }
     raf = requestAnimationFrame(loop)
     const t1 = window.setInterval(() => {
