@@ -56,6 +56,7 @@ export default function Simulacao() {
   const simRef = useRef<Simulador | null>(null)
   const visRef = useRef<Vis>(visInicial(CONFIG_BASE.ncomp, CONFIG_BASE.horaPartida))
   const snapRef = useRef<Snap | null>(null)
+  const posRef = useRef<LatLng | null>(null)
   const velRef = useRef(60)
   const pausaRef = useRef(false)
 
@@ -134,10 +135,10 @@ export default function Simulacao() {
     let ult = performance.now()
     const loop = (agora: number) => {
       raf = requestAnimationFrame(loop)
-      const dt = Math.min((agora - ult) / 1000, 0.25)
+      const dt = Math.min((agora - ult) / 1000, 0.05)
       ult = agora
       const s = simRef.current
-      if (s && !pausaRef.current) { s.avancar(dt * velRef.current); visRef.current = visDe(s) }
+      if (s && !pausaRef.current) { s.avancar(Math.min(dt * velRef.current, 12)); visRef.current = visDe(s); posRef.current = s.pos }
     }
     raf = requestAnimationFrame(loop)
     const t1 = window.setInterval(() => {
@@ -146,8 +147,8 @@ export default function Simulacao() {
       const sn = s.snap()
       snapRef.current = sn
       setSnap(sn)
-    }, 250)
-    const t2 = window.setInterval(() => { const s = simRef.current; if (s) setGraf(s.hist.slice()) }, 1000)
+    }, 400)
+    const t2 = window.setInterval(() => { const s = simRef.current; if (s) setGraf(s.hist.slice()) }, 2500)
     return () => { cancelAnimationFrame(raf); window.clearInterval(t1); window.clearInterval(t2) }
   }, [])
 
@@ -238,7 +239,7 @@ export default function Simulacao() {
   const alturaCena = fs ? 'h-[calc(100vh-230px)]' : 'h-[580px]'
 
   const mapaEl = (
-    <MapaSim rota={rota} origem={origemLL} destino={destinoLL} postos={postosPos} modo={modo} onClick={aoClicar} snapRef={snapRef} seguir={seguirMapa && iniciada} />
+    <MapaSim rota={rota} origem={origemLL} destino={destinoLL} postos={postosPos} modo={modo} onClick={aoClicar} snapRef={snapRef} posRef={posRef} seguir={seguirMapa && iniciada} />
   )
   const cenaEl = rotaPrep ? (
     <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-sm text-white/70">A carregar o 3D…</div>}>

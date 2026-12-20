@@ -17,6 +17,12 @@ interface Props {
 }
 
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x))
+const angDif = (a: number, b: number) => {
+  let d = b - a
+  while (d > Math.PI) d -= 2 * Math.PI
+  while (d < -Math.PI) d += 2 * Math.PI
+  return d
+}
 
 function tex(w: number, h: number, desenhar: (g: CanvasRenderingContext2D) => void, repetir = false) {
   const c = document.createElement('canvas')
@@ -291,10 +297,10 @@ export default function Cena3D({ rota, visRef, ncomp, onu, perigo, postosD, cama
     const H = () => Math.max(el.clientHeight, 200)
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
     renderer.setSize(W(), H())
     renderer.shadowMap.enabled = true
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.domElement.style.display = 'block'
     el.appendChild(renderer.domElement)
@@ -312,7 +318,7 @@ export default function Cena3D({ rota, visRef, ncomp, onu, perigo, postosD, cama
     scene.add(hemi)
     const sun = new THREE.DirectionalLight(0xffffff, 3)
     sun.castShadow = true
-    sun.shadow.mapSize.set(2048, 2048)
+    sun.shadow.mapSize.set(1024, 1024)
     sun.shadow.camera.left = -45
     sun.shadow.camera.right = 45
     sun.shadow.camera.top = 45
@@ -352,40 +358,52 @@ export default function Cena3D({ rota, visRef, ncomp, onu, perigo, postosD, cama
     const estrada = new THREE.MeshStandardMaterial({ map: asf, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
     scene.add(fita(rota, 6.4, 0.02, ombro, 20), fita(rota, 3.7, 0.04, estrada, 12))
 
-    // ---- arvores
+    // ---- arvores (em blocos de 700 m; so os blocos proximos do camiao sao desenhados)
     const rnd = rng(20260)
     const nT = Math.min(2600, Math.floor(rota.total / 22))
-    const conI = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 7), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), nT)
-    const troI = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.18, 1, 6), new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: 1 }), nT)
+    const BLOCO = 700
+    const geoCone = new THREE.ConeGeometry(1, 1, 7)
+    const geoTronco = new THREE.CylinderGeometry(0.12, 0.18, 1, 6)
+    const matCone = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 })
+    const matTronco = new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: 1 })
     const o = new THREE.Object3D()
     const col = new THREE.Color()
-    let k = 0
+    const dados: { x: number; z: number; h: number; hue: number; lum: number }[][] = []
     for (let i = 0; i < nT; i++) {
       const d = (i / nT) * rota.total + (rnd() - 0.5) * 20
       if (d < 90 || d > rota.total - 90) continue
       const a = em(rota, clamp(d, 0, rota.total))
       const lat = (rnd() < 0.5 ? -1 : 1) * (12 + rnd() * 55)
-      const x = a.x + Math.cos(a.rumo) * lat
-      const z = -(a.y - Math.sin(a.rumo) * lat)
       const h = 3 + rnd() * 5
-      o.rotation.set(0, 0, 0)
-      o.scale.set(h * 0.35, h, h * 0.35)
-      o.position.set(x, 1.6 + h / 2, z)
-      o.updateMatrix()
-      conI.setMatrixAt(k, o.matrix)
-      conI.setColorAt(k, col.setHSL(0.26 + rnd() * 0.06, 0.4, 0.18 + rnd() * 0.1))
-      o.scale.set(1, 1.6, 1)
-      o.position.set(x, 0.8, z)
-      o.updateMatrix()
-      troI.setMatrixAt(k, o.matrix)
-      k++
+      const b = Math.floor(d / BLOCO)
+      if (!dados[b]) dados[b] = []
+      dados[b]!.push({ x: a.x + Math.cos(a.rumo) * lat, z: -(a.y - Math.sin(a.rumo) * lat), h, hue: 0.26 + rnd() * 0.06, lum: 0.18 + rnd() * 0.1 })
     }
-    conI.count = k
-    troI.count = k
-    conI.frustumCulled = false
-    troI.frustumCulled = false
-    conI.castShadow = true
-    scene.add(conI, troI)
+    const blocos: { d: number; grupo: THREE.Group }[] = []
+    dados.forEach((lista, b) => {
+      if (!lista) return
+      const ci = new THREE.InstancedMesh(geoCone, matCone, lista.length)
+      const ti = new THREE.InstancedMesh(geoTronco, matTronco, lista.length)
+      lista.forEach((tr, k) => {
+        o.rotation.set(0, 0, 0)
+        o.scale.set(tr.h * 0.35, tr.h, tr.h * 0.35)
+        o.position.set(tr.x, 1.6 + tr.h / 2, tr.z)
+        o.updateMatrix()
+        ci.setMatrixAt(k, o.matrix)
+        ci.setColorAt(k, col.setHSL(tr.hue, 0.4, tr.lum))
+        o.scale.set(1, 1.6, 1)
+        o.position.set(tr.x, 0.8, tr.z)
+        o.updateMatrix()
+        ti.setMatrixAt(k, o.matrix)
+      })
+      ci.frustumCulled = false
+      ti.frustumCulled = false
+      const grupo = new THREE.Group()
+      grupo.add(ci, ti)
+      grupo.visible = false
+      scene.add(grupo)
+      blocos.push({ d: (b + 0.5) * BLOCO, grupo })
+    })
 
     // ---- terminal, deposito, postos
     const aLat = (d: number, lat: number) => {
@@ -436,16 +454,49 @@ export default function Cena3D({ rota, visRef, ncomp, onu, perigo, postosD, cama
     let primeiro = true
     let modoAnt: Camara = camRef.current
     let raf = 0
+    let tAnt = performance.now(), fpsAc = 0, fpsN = 0, qual = 0
+    let axS = 0, tiltS = 0, offS = visRef.current.off, rumoS = 0, iniS = false
 
     const loop = () => {
       raf = requestAnimationFrame(loop)
       const v = visRef.current
+      const tAg = performance.now()
+      const fdt = tAg - tAnt
+      tAnt = tAg
+      const dtS = Math.min(fdt / 1000, 0.1)
+      const kS = 1 - Math.exp(-dtS * 7)
+      if (fdt < 500) { fpsAc += fdt; fpsN++ }
+      if (fpsN >= 90) {
+        const medio = fpsAc / fpsN
+        fpsAc = 0
+        fpsN = 0
+        if (medio > 24 && qual < 2) {
+          qual++
+          if (qual === 1) { renderer.setPixelRatio(1); renderer.setSize(W(), H()) }
+          else {
+            renderer.shadowMap.enabled = false
+            sun.castShadow = false
+            scene.traverse((ob) => {
+              const mt = (ob as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined
+              if (Array.isArray(mt)) mt.forEach((x) => { x.needsUpdate = true })
+              else if (mt) mt.needsUpdate = true
+            })
+          }
+        }
+      }
+      for (const bl of blocos) bl.grupo.visible = Math.abs(bl.d - v.d) < 1400
       const a = em(rota, v.d)
-      const rumo = rumoSuave(rota, v.d)
-      const px = a.x + Math.cos(a.rumo) * v.off
-      const py = a.y - Math.sin(a.rumo) * v.off
+      const rumoBruto = rumoSuave(rota, v.d)
+      if (!iniS) { rumoS = rumoBruto; iniS = true }
+      rumoS += angDif(rumoS, rumoBruto) * Math.min(1, kS * 1.6)
+      const rumo = rumoS
+      offS += (v.off - offS) * kS
+      const px = a.x + Math.cos(a.rumo) * offS
+      const py = a.y - Math.sin(a.rumo) * offS
       truck.root.position.set(px, 0, -py)
-      truck.root.rotation.set(-v.ax * 0.07, Math.PI - rumo, (v.tilt * Math.PI) / 180, 'YXZ')
+      axS += (v.ax - axS) * kS
+      tiltS += (v.tilt - tiltS) * kS
+      truck.root.rotation.set(-axS * 0.07, Math.PI - rumo, (tiltS * Math.PI) / 180, 'YXZ')
       const dd = v.d - ultD
       ultD = v.d
       if (dd > 0 && dd < 300) for (const w of truck.rodas) w.rotation.x += dd / 0.52
@@ -467,8 +518,9 @@ export default function Cena3D({ rota, visRef, ncomp, onu, perigo, postosD, cama
       fundo.copy(noite).lerp(dia1, dia).lerp(ocaso, crep * 0.6)
       ;(scene.fog as THREE.Fog).color.copy(fundo)
       const az = ((v.hora - 6) / 12) * Math.PI
-      sun.position.set(px + Math.cos(az) * 220, Math.max(elev, 0.08) * 240, -py + 90)
-      sun.target.position.set(px, 0, -py)
+      const sx = Math.round(px / 4) * 4, sz = Math.round(-py / 4) * 4
+      sun.position.set(sx + Math.cos(az) * 220, Math.max(elev, 0.08) * 240, sz + 90)
+      sun.target.position.set(sx, 0, sz)
       sun.color.setHSL(0.09, 0.3 + crep * 0.5, 0.92 - crep * 0.15)
       sun.intensity = 3 * dia
       hemi.intensity = 0.12 + 0.85 * dia
@@ -490,7 +542,7 @@ export default function Cena3D({ rota, visRef, ncomp, onu, perigo, postosD, cama
         else if (modo === 'lateral') { pos.copy(alvo).addScaledVector(r, 16).addScaledVector(f, -2); pos.y += 0.8; olhar.copy(alvo) }
         else { pos.copy(alvo).addScaledVector(f, -40); pos.y += 105; olhar.copy(alvo) }
         if (primeiro || modo !== modoAnt) camera.position.copy(pos)
-        else camera.position.lerp(pos, 0.12)
+        else camera.position.lerp(pos, 1 - Math.exp(-dtS * 7))
         camera.lookAt(olhar)
         controls.target.copy(olhar)
       } else controls.update()

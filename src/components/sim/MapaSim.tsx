@@ -13,6 +13,7 @@ interface Props {
   modo: ModoClique
   onClick: (lat: number, lng: number) => void
   snapRef: { current: Snap | null }
+  posRef?: { current: LatLng | null }
   seguir: boolean
 }
 
@@ -23,7 +24,7 @@ const icone = (txt: string, cor: string) =>
     html: `<div style="width:26px;height:26px;border-radius:50%;background:${cor};color:#fff;border:2px solid #fff;display:grid;place-items:center;font:700 11px Arial;box-shadow:0 1px 4px rgba(0,0,0,.4)">${txt}</div>`,
   })
 
-export default function MapaSim({ rota, origem, destino, postos, modo, onClick, snapRef, seguir }: Props) {
+export default function MapaSim({ rota, origem, destino, postos, modo, onClick, snapRef, posRef, seguir }: Props) {
   const el = useRef<HTMLDivElement>(null)
   const mapa = useRef<L.Map | null>(null)
   const estat = useRef<L.LayerGroup | null>(null)
@@ -87,32 +88,48 @@ export default function MapaSim({ rota, origem, destino, postos, modo, onClick, 
   }, [rota, origem, destino, postos])
 
   useEffect(() => {
-    const t = window.setInterval(() => {
+    let raf = 0
+    let tLento = 0, tPan = 0, nTrilho = -1
+    const passo = (agora: number) => {
+      raf = requestAnimationFrame(passo)
       const m = mapa.current, a = alL.current, c = camiao.current, f = fant.current, ln = linha.current
       const s = snapRef.current
       if (!m || !a || !c || !f || !ln) return
       if (!s || s.fase === 'pronto') {
         if (m.hasLayer(c)) { c.remove(); f.remove(); ln.setLatLngs([]); a.clearLayers() }
         nAl.current = 0
+        nTrilho = -1
         return
       }
       if (!m.hasLayer(c)) c.addTo(m)
-      c.setLatLng(s.pos)
-      ln.setLatLngs(s.trilhoRep)
-      const dif = Math.abs(s.pos[0] - s.rep[0]) + Math.abs(s.pos[1] - s.rep[1]) > 0.0003
-      if (dif) { f.setLatLng(s.rep); if (!m.hasLayer(f)) f.addTo(m) }
-      else if (m.hasLayer(f)) f.remove()
-      if (s.alertas.length < nAl.current) { a.clearLayers(); nAl.current = 0 }
-      for (let i = nAl.current; i < s.alertas.length; i++) {
-        const al = s.alertas[i]!
-        L.circleMarker([al.lat, al.lng], { radius: 7, color: '#fff', weight: 2, fillColor: COR[al.nivel], fillOpacity: 1 })
-          .bindTooltip(al.titulo).addTo(a)
+      const p = posRef?.current ?? s.pos
+      c.setLatLng(p)
+      if (agora - tLento > 400) {
+        tLento = agora
+        if (s.trilhoRep.length !== nTrilho) { ln.setLatLngs(s.trilhoRep); nTrilho = s.trilhoRep.length }
+        const dif = Math.abs(s.pos[0] - s.rep[0]) + Math.abs(s.pos[1] - s.rep[1]) > 0.0003
+        if (dif) { f.setLatLng(s.rep); if (!m.hasLayer(f)) f.addTo(m) }
+        else if (m.hasLayer(f)) f.remove()
+        if (s.alertas.length < nAl.current) { a.clearLayers(); nAl.current = 0 }
+        for (let i = nAl.current; i < s.alertas.length; i++) {
+          const al = s.alertas[i]!
+          L.circleMarker([al.lat, al.lng], { radius: 7, color: '#fff', weight: 2, fillColor: COR[al.nivel], fillOpacity: 1 })
+            .bindTooltip(al.titulo).addTo(a)
+        }
+        nAl.current = s.alertas.length
       }
-      nAl.current = s.alertas.length
-      if (seguirRef.current) m.panTo(s.pos, { animate: false })
-    }, 250)
-    return () => window.clearInterval(t)
-  }, [snapRef])
+      if (seguirRef.current && agora - tPan > 350) {
+        const pt = m.latLngToContainerPoint(p)
+        const sz = m.getSize()
+        if (Math.hypot(pt.x - sz.x / 2, pt.y - sz.y / 2) > 6) {
+          tPan = agora
+          m.panTo(p, { animate: true, duration: 0.35, easeLinearity: 1, noMoveStart: true })
+        }
+      }
+    }
+    raf = requestAnimationFrame(passo)
+    return () => cancelAnimationFrame(raf)
+  }, [snapRef, posRef])
 
   return <div ref={el} className="h-full w-full" />
 }

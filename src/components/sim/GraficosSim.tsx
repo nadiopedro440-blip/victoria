@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import type { ReactElement } from 'react'
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Amost, Config } from '@/lib/simulacao/motor'
@@ -26,7 +27,7 @@ const dica = (
   />
 )
 
-export default function GraficosSim({ hist, ncomp, cfg }: { hist: Amost[]; ncomp: number; cfg: Config }) {
+function GraficosSim({ hist, ncomp, cfg }: { hist: Amost[]; ncomp: number; cfg: Config }) {
   const dados = hist.map((a) => {
     const linha: Record<string, number> = { min: a.t / 60, v: a.v, ax: a.ax, ay: a.ay, tilt: a.tilt, gas: a.gas }
     a.dev.forEach((x, i) => { linha['d' + i] = x })
@@ -84,3 +85,5 @@ export default function GraficosSim({ hist, ncomp, cfg }: { hist: Amost[]; ncomp
     </div>
   )
 }
+
+export default memo(GraficosSim)
