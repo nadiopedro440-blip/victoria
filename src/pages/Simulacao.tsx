@@ -1,361 +1,525 @@
-import { useEffect, useRef, useState } from 'react'
-import * as THREE from 'three'
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { Pause, Play, RotateCcw, Video } from 'lucide-react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import clsx from 'clsx'
+import { Maximize2, Minimize2, Pause, Play, RotateCcw } from 'lucide-react'
 import PageHeader from '@/components/ui/PageHeader'
+import Section from '@/components/ui/Section'
+import MapaSim, { type ModoClique } from '@/components/sim/MapaSim'
+import HardwareSim from '@/components/sim/HardwareSim'
+import GraficosSim from '@/components/sim/GraficosSim'
+import EscolhaPonto, { type LocalReg, type Ponto } from '@/components/sim/EscolhaPonto'
+import type { Camara } from '@/components/sim/Cena3D'
+import {
+  CENARIOS, CONFIG_BASE, PRODUTOS, Simulador, em, linhaReta, prepararRota, projetar, rarefazer, visDe, visInicial,
+  type Amost, type Config, type LatLng, type Snap, type TipoOcorrencia, type Vis,
+} from '@/lib/simulacao/motor'
+import { viaturas, motoristas } from '@/data/cadastros'
+import { supabase } from '@/lib/supabase'
 
-type Tipo = 'info' | 'ok' | 'alerta'
-type Estado = 'Parado' | 'Em trânsito' | 'No posto' | 'Parado fora de ponto' | 'Sem sinal' | 'Concluída'
-type Ocorrencia = 'desvio' | 'paragem' | 'sinal'
-interface Ev { id: number; hora: string; tipo: Tipo; texto: string }
-interface Api {
-  iniciar: () => void
-  pausar: () => void
-  velocidade: (v: number) => void
-  camara: (seguir: boolean) => void
-  ocorrencia: (k: Ocorrencia) => void
+const Cena3D = lazy(() => import('@/components/sim/Cena3D'))
+
+type Vista = 'mapa' | '3d' | 'duplo'
+type Aba = 'operacao' | 'hardware' | 'ocorrencias' | 'registo'
+
+const campo = 'mt-1 block w-full rounded-lg border border-line bg-elevated px-3 py-2 text-[13px]'
+const FASES: Record<string, string> = {
+  pronto: 'Pronto', carregamento: 'Carregamento no terminal', transito: 'Em trânsito', posto: 'Fiscalização no posto',
+  retida: 'Retida: aguarda o fiscal', descarga: 'Descarga no destino', concluida: 'Concluída',
 }
+const OCS: { tipo: TipoOcorrencia; nome: string }[] = [
+  { tipo: 'desvio', nome: 'Desvio de rota' }, { tipo: 'paragem', nome: 'Paragem fora de ponto' },
+  { tipo: 'frenagem', nome: 'Travagem brusca' }, { tipo: 'tombamento', nome: 'Tombamento' },
+  { tipo: 'tampa', nome: 'Abrir tampa' }, { tipo: 'valvula', nome: 'Abrir válvula' },
+  { tipo: 'queda', nome: 'Retirar combustível' }, { tipo: 'aumento', nome: 'Acrescentar combustível' },
+  { tipo: 'selo', nome: 'Rasgar selo QR' }, { tipo: 'gas', nome: 'Vapores' },
+  { tipo: 'comunicacao', nome: 'Perda de comunicação' }, { tipo: 'gps', nome: 'Interferência GPS' },
+  { tipo: 'energia', nome: 'Corte de energia' }, { tipo: 'vibracao', nome: 'Vibração anormal' },
+]
+const EXEMPLOS: { nome: string; o: Ponto; d: Ponto }[] = [
+  { nome: 'Luanda → Catete', o: { nome: 'Luanda', lat: -8.8383, lng: 13.2344 }, d: { nome: 'Catete', lat: -9.1, lng: 13.7 } },
+  { nome: 'Luanda → Caxito', o: { nome: 'Luanda', lat: -8.8383, lng: 13.2344 }, d: { nome: 'Caxito', lat: -8.5786, lng: 13.6644 } },
+]
 
-const POSTOS = [0.25, 0.5, 0.75]
-const VEL = 16
-const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`
-const COR: Record<Tipo, string> = { info: 'text-muted', ok: 'text-ok', alerta: 'text-danger' }
+const num = (s: string, d = 0) => { const n = Number(s.replace(',', '.')); return Number.isFinite(n) ? n : d }
+const p2 = (n: number) => String(n).padStart(2, '0')
+const fmtDur = (s: number) => `${p2(Math.floor(s / 3600))}:${p2(Math.floor((s % 3600) / 60))}:${p2(Math.floor(s % 60))}`
+const fmtHora = (h: number) => `${p2(Math.floor(h))}:${p2(Math.floor((h % 1) * 60))}`
+const f0 = (x: number) => Math.round(x).toLocaleString('pt-PT')
+const f1 = (x: number) => x.toFixed(1).replace('.', ',')
+const uniformes = (n: number) => Array.from({ length: n }, (_, i) => (i + 1) / (n + 1))
 
-function etiqueta(texto: string, cor = '#e8edf3') {
-  const c = document.createElement('canvas')
-  c.width = 320; c.height = 80
-  const g = c.getContext('2d')!
-  g.fillStyle = 'rgba(11,18,26,.88)'; g.fillRect(0, 0, 320, 80)
-  g.strokeStyle = cor; g.lineWidth = 3; g.strokeRect(1.5, 1.5, 317, 77)
-  g.fillStyle = cor; g.font = '600 34px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'
-  g.fillText(texto, 160, 42)
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }))
-  s.scale.set(16, 4, 1)
-  return s
+function Campo({ label, children }: { label: string; children: React.ReactNode }) {
+  return <label className="block"><span className="text-xs text-muted">{label}</span>{children}</label>
 }
 
 export default function Simulacao() {
   const caixa = useRef<HTMLDivElement>(null)
-  const api = useRef<Api | null>(null)
-  const evs = useRef<Ev[]>([])
-  const [eventos, setEventos] = useState<Ev[]>([])
-  const [estado, setEstado] = useState<Estado>('Parado')
-  const [prog, setProg] = useState(0)
-  const [pausado, setPausado] = useState(false)
+  const simRef = useRef<Simulador | null>(null)
+  const visRef = useRef<Vis>(visInicial(CONFIG_BASE.ncomp, CONFIG_BASE.horaPartida))
+  const snapRef = useRef<Snap | null>(null)
+  const velRef = useRef(60)
+  const pausaRef = useRef(false)
+
+  const [cfg, setCfg] = useState<Config>(CONFIG_BASE)
+  const [origem, setOrigem] = useState<Ponto | null>(null)
+  const [destino, setDestino] = useState<Ponto | null>(null)
+  const [rota, setRota] = useState<LatLng[] | null>(null)
+  const [fonteRota, setFonteRota] = useState<'estrada' | 'reta'>('estrada')
+  const [calc, setCalc] = useState(false)
+  const [nPostos, setNPostos] = useState(2)
+  const [postosF, setPostosF] = useState<number[]>(uniformes(2))
+  const [modo, setModo] = useState<ModoClique>('nenhum')
+  const [locais, setLocais] = useState<LocalReg[]>([])
+  const [vista, setVista] = useState<Vista>('duplo')
+  const [camara, setCamara] = useState<Camara>('seguir')
+  const [seguirMapa, setSeguirMapa] = useState(true)
+  const [aba, setAba] = useState<Aba>('operacao')
   const [iniciada, setIniciada] = useState(false)
-  const [vel, setVel] = useState(1)
-  const [seguir, setSeguir] = useState(false)
+  const [pausado, setPausado] = useState(false)
+  const [vel, setVel] = useState(60)
+  const [snap, setSnap] = useState<Snap | null>(null)
+  const [graf, setGraf] = useState<Amost[]>([])
   const [relatorio, setRelatorio] = useState(false)
-  const [duracao, setDuracao] = useState('00:00')
+  const [fs, setFs] = useState(false)
+  const [oc, setOc] = useState({ comp: 1, litros: 400, minutos: 20, km: 5 })
 
+  const prod = PRODUTOS.find((p) => p.nome === cfg.produto) ?? PRODUTOS[0]!
+  const rotaPrep = useMemo(() => (rota && rota.length > 1 ? prepararRota(rota) : null), [rota])
+  const origemLL = useMemo<LatLng | null>(() => (origem ? [origem.lat, origem.lng] : null), [origem])
+  const destinoLL = useMemo<LatLng | null>(() => (destino ? [destino.lat, destino.lng] : null), [destino])
+  const postosPos = useMemo(
+    () => (rotaPrep ? postosF.map((f) => { const a = em(rotaPrep, f * rotaPrep.total); return { lat: a.lat, lng: a.lng } }) : []),
+    [rotaPrep, postosF],
+  )
+  const postosD = useMemo(() => (rotaPrep ? postosF.map((f) => f * rotaPrep.total) : []), [rotaPrep, postosF])
+
+  // locais registados
   useEffect(() => {
-    const el = caixa.current
-    if (!el) return
-    const largura = () => Math.max(el.clientWidth, 300)
-    const altura = () => Math.max(el.clientHeight, 300)
-
-    const scene = new THREE.Scene()
-    scene.background = new THREE.Color(0x0e1a26)
-    scene.fog = new THREE.Fog(0x0e1a26, 140, 420)
-    const camera = new THREE.PerspectiveCamera(50, largura() / altura(), 0.1, 900)
-    const renderer = new THREE.WebGLRenderer({ antialias: true })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    renderer.setSize(largura(), altura())
-    el.appendChild(renderer.domElement)
-
-    scene.add(new THREE.HemisphereLight(0xcfe3ff, 0x1a2430, 0.9))
-    const sol = new THREE.DirectionalLight(0xffffff, 0.8)
-    sol.position.set(60, 120, 40)
-    scene.add(sol)
-
-    const chao = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color: 0x14232f }))
-    chao.rotation.x = -Math.PI / 2
-    scene.add(chao)
-
-    // ---- estrada ----
-    const curva = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-130, 0, 70), new THREE.Vector3(-85, 0, 25), new THREE.Vector3(-40, 0, 55),
-      new THREE.Vector3(0, 0, 10), new THREE.Vector3(45, 0, -35), new THREE.Vector3(90, 0, -5),
-      new THREE.Vector3(120, 0, -55), new THREE.Vector3(150, 0, -80),
-    ], false, 'centripetal')
-    const L = curva.getLength()
-    const N = 260
-    const pos: number[] = []
-    const idx: number[] = []
-    const centro: THREE.Vector3[] = []
-    for (let i = 0; i <= N; i++) {
-      const u = i / N
-      const p = curva.getPointAt(u)
-      const tg = curva.getTangentAt(u)
-      const nx = tg.z, nz = -tg.x
-      pos.push(p.x + nx * 3.4, 0.05, p.z + nz * 3.4, p.x - nx * 3.4, 0.05, p.z - nz * 3.4)
-      centro.push(new THREE.Vector3(p.x, 0.09, p.z))
-      if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) }
-    }
-    const geo = new THREE.BufferGeometry()
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-    geo.setIndex(idx)
-    geo.computeVertexNormals()
-    scene.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x2b3642, side: THREE.DoubleSide })))
-    const linha = new THREE.Line(new THREE.BufferGeometry().setFromPoints(centro), new THREE.LineDashedMaterial({ color: 0xd8dee6, dashSize: 2, gapSize: 2 }))
-    linha.computeLineDistances()
-    scene.add(linha)
-
-    // ---- cenario ----
-    const arvore = new THREE.ConeGeometry(2.2, 6, 6)
-    const matArv = new THREE.MeshStandardMaterial({ color: 0x1f3b33 })
-    for (let i = 0; i < 80; i++) {
-      const u = ((i * 13) % N) / N
-      const p = curva.getPointAt(u), tg = curva.getTangentAt(u)
-      const lado = i % 2 ? 1 : -1, d = 12 + ((i * 7) % 30)
-      const a = new THREE.Mesh(arvore, matArv)
-      a.position.set(p.x + tg.z * lado * d, 3, p.z - tg.x * lado * d)
-      scene.add(a)
-    }
-    const edificio = (u: number, lado: number, cor: number, texto: string, corTexto: string) => {
-      const p = curva.getPointAt(u), tg = curva.getTangentAt(u)
-      const b = new THREE.Mesh(new THREE.BoxGeometry(16, 5, 11), new THREE.MeshStandardMaterial({ color: cor }))
-      b.position.set(p.x + tg.z * lado * 14, 2.5, p.z - tg.x * lado * 14)
-      b.rotation.y = Math.atan2(tg.x, tg.z)
-      scene.add(b)
-      const e = etiqueta(texto, corTexto)
-      e.position.set(b.position.x, 11, b.position.z)
-      scene.add(e)
-    }
-    edificio(0.005, 1, 0x35566f, 'Terminal de carregamento', '#7fb2dd')
-    edificio(0.995, 1, 0x2f6b55, 'Depósito de destino', '#7fd3a8')
-    POSTOS.forEach((u, i) => {
-      const p = curva.getPointAt(u), tg = curva.getTangentAt(u)
-      const g = new THREE.Group()
-      const mat = new THREE.MeshStandardMaterial({ color: 0xe8590c })
-      for (const s of [-1, 1]) {
-        const poste = new THREE.Mesh(new THREE.BoxGeometry(0.6, 6, 0.6), mat)
-        poste.position.set(s * 5, 3, 0)
-        g.add(poste)
-      }
-      const barra = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.7, 0.7), mat)
-      barra.position.set(0, 6, 0)
-      g.add(barra)
-      g.position.set(p.x, 0, p.z)
-      g.rotation.y = Math.atan2(tg.x, tg.z)
-      scene.add(g)
-      const e = etiqueta(`Posto ${i + 1}`, '#f08a5d')
-      e.position.set(p.x, 10, p.z)
-      scene.add(e)
+    let vivo = true
+    void supabase.from('locais').select('id, nome, lat, lng').eq('aprovacao', 'aprovado').order('id').then(({ data }) => {
+      if (vivo) setLocais((data ?? []) as LocalReg[])
     })
-
-    // ---- camiao (frente em +z) ----
-    const camiao = new THREE.Group()
-    const matTanque = new THREE.MeshStandardMaterial({ color: 0xcfd6de, metalness: 0.4, roughness: 0.45 })
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.5, 8.4), new THREE.MeshStandardMaterial({ color: 0x20262e }))
-    chassis.position.set(0, 1, 0)
-    const cabina = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.3, 2.2), new THREE.MeshStandardMaterial({ color: 0xd9531e }))
-    cabina.position.set(0, 2.4, 3.4)
-    const tanque = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 5.8, 24), matTanque)
-    tanque.rotation.x = Math.PI / 2
-    tanque.position.set(0, 2.5, -0.9)
-    camiao.add(chassis, cabina, tanque)
-    const matRoda = new THREE.MeshStandardMaterial({ color: 0x0c0f13 })
-    for (const z of [3.2, -1.2, -3]) for (const x of [-1.3, 1.3]) {
-      const r = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.45, 16), matRoda)
-      r.rotation.z = Math.PI / 2
-      r.position.set(x, 0.6, z)
-      camiao.add(r)
-    }
-    camiao.scale.setScalar(1.15)
-    scene.add(camiao)
-
-    const controls = new OrbitControls(camera, renderer.domElement)
-    controls.enableDamping = true
-    controls.maxPolarAngle = Math.PI / 2.05
-    const geral = () => { camera.position.set(10, 150, 170); controls.target.set(10, 0, 5) }
-    geral()
-
-    // ---- estado da simulacao ----
-    const S = {
-      t: 0, elapsed: 0, running: false, paused: false, done: false, speed: 1, seguir: false,
-      wait: 0, next: 0, noPosto: false, pending: '', pendTipo: 'info' as Tipo,
-      offset: 0, offTarget: 0, desvioT: 0, sinalT: 0, ultEstado: 'Parado' as Estado, ultProg: 0,
-    }
-    let idEv = 0
-    const log = (tipo: Tipo, texto: string) => {
-      evs.current = [...evs.current, { id: ++idEv, hora: fmt(S.elapsed), tipo, texto }]
-      setEventos(evs.current)
-    }
-    const mudaEstado = (e: Estado) => { if (e !== S.ultEstado) { S.ultEstado = e; setEstado(e) } }
-
-    api.current = {
-      iniciar: () => {
-        Object.assign(S, { t: 0, elapsed: 0, running: true, paused: false, done: false, wait: 0, next: 0, noPosto: false, pending: '',
-          offset: 0, offTarget: 0, desvioT: 0, sinalT: 0, ultProg: 0 })
-        evs.current = []
-        setEventos([])
-        setRelatorio(false); setPausado(false); setIniciada(true); setProg(0)
-        log('info', 'Operação autorizada. A viatura sai do terminal de carregamento.')
-        mudaEstado('Em trânsito')
-      },
-      pausar: () => { if (S.running && !S.done) { S.paused = !S.paused; setPausado(S.paused) } },
-      velocidade: (v) => { S.speed = v },
-      camara: (s) => { S.seguir = s; controls.enabled = !s; if (!s) geral() },
-      ocorrencia: (k) => {
-        if (!S.running || S.done) return
-        if (k === 'desvio' && S.desvioT <= 0) {
-          S.desvioT = 5
-          log('alerta', 'Alerta: desvio de rota. A viatura saiu do corredor autorizado.')
-        } else if (k === 'paragem' && S.wait <= 0) {
-          S.wait = 5; S.noPosto = false
-          S.pending = 'A viatura retomou a marcha. Ocorrência registada para verificação.'; S.pendTipo = 'info'
-          log('alerta', 'Alerta: paragem fora de ponto previsto.')
-        } else if (k === 'sinal' && S.sinalT <= 0) {
-          S.sinalT = 6
-          log('alerta', 'Alerta: perda de comunicação do equipamento. Sinalizado para verificação fiscal.')
-        }
-      },
-    }
-
-    const relogio = new THREE.Clock()
-    let raf = 0
-    const tick = () => {
-      raf = requestAnimationFrame(tick)
-      const dtReal = Math.min(relogio.getDelta(), 0.1)
-      if (S.running && !S.paused && !S.done) {
-        const dt = dtReal * S.speed
-        S.elapsed += dt
-        if (S.sinalT > 0) { S.sinalT -= dt; if (S.sinalT <= 0) log('ok', 'Comunicação reposta. Dados em atraso recebidos.') }
-        if (S.desvioT > 0) {
-          S.desvioT -= dt
-          S.offTarget = S.desvioT > 1.5 ? 8 : 0
-          if (S.desvioT <= 0) { S.offTarget = 0; log('ok', 'A viatura regressou ao corredor autorizado.') }
-        }
-        S.offset += (S.offTarget - S.offset) * Math.min(1, dt * 2.5)
-        if (S.wait > 0) {
-          S.wait -= dt
-          if (S.wait <= 0) { S.noPosto = false; if (S.pending) { log(S.pendTipo, S.pending); S.pending = '' } }
-        } else {
-          S.t += (VEL * dt) / L
-          const alvo = POSTOS[S.next]
-          if (alvo !== undefined && S.t >= alvo) {
-            S.t = alvo; S.wait = 3.5; S.noPosto = true
-            log('info', `Chegou ao posto ${S.next + 1}. O fiscal verifica a viatura.`)
-            S.pending = `Passagem registada no posto ${S.next + 1}. O fiscal autoriza a continuação.`; S.pendTipo = 'ok'
-            S.next += 1
-          } else if (S.t >= 1) {
-            S.t = 1; S.done = true
-            log('ok', 'Chegada ao destino. Conciliação entre o declarado e o observado concluída.')
-            log('info', 'Operação concluída.')
-            setDuracao(fmt(S.elapsed)); setRelatorio(true)
-          }
-        }
-        mudaEstado(S.done ? 'Concluída' : S.sinalT > 0 ? 'Sem sinal' : S.wait > 0 ? (S.noPosto ? 'No posto' : 'Parado fora de ponto') : 'Em trânsito')
-        const pr = Math.round(S.t * 100)
-        if (pr !== S.ultProg) { S.ultProg = pr; setProg(pr) }
-      }
-
-      const p = curva.getPointAt(S.t), tg = curva.getTangentAt(S.t)
-      camiao.position.set(p.x + tg.z * S.offset, 0, p.z - tg.x * S.offset)
-      camiao.rotation.y = Math.atan2(tg.x, tg.z)
-      matTanque.color.setHex(S.sinalT > 0 ? 0x6b7480 : 0xcfd6de)
-
-      if (S.seguir) {
-        const desejada = new THREE.Vector3(camiao.position.x - tg.x * 22, 12, camiao.position.z - tg.z * 22)
-        camera.position.lerp(desejada, 0.06)
-        controls.target.lerp(camiao.position, 0.1)
-        camera.lookAt(controls.target)
-      } else controls.update()
-      renderer.render(scene, camera)
-    }
-    tick()
-
-    const ro = new ResizeObserver(() => {
-      renderer.setSize(largura(), altura())
-      camera.aspect = largura() / altura()
-      camera.updateProjectionMatrix()
-    })
-    ro.observe(el)
-
-    return () => {
-      cancelAnimationFrame(raf)
-      ro.disconnect()
-      controls.dispose()
-      renderer.dispose()
-      if (renderer.domElement.parentNode === el) el.removeChild(renderer.domElement)
-      api.current = null
-    }
+    return () => { vivo = false }
   }, [])
 
-  const alertas = eventos.filter((e) => e.tipo === 'alerta').length
-  const ativo = iniciada && !relatorio
-  const btn = 'btn !py-1.5 !px-3 text-xs'
+  // rota por estrada (OSRM) com recurso a linha reta
+  useEffect(() => {
+    if (!origem || !destino) { setRota(null); return }
+    const ac = new AbortController()
+    setCalc(true)
+    const u = `https://router.project-osrm.org/route/v1/driving/${origem.lng},${origem.lat};${destino.lng},${destino.lat}?overview=full&geometries=geojson`
+    fetch(u, { signal: ac.signal })
+      .then((r) => r.json())
+      .then((j: { routes?: { geometry: { coordinates: [number, number][] } }[] }) => {
+        const rt = j.routes?.[0]
+        if (!rt) throw new Error('sem rota')
+        setRota(rarefazer(rt.geometry.coordinates.map(([lng, lat]): LatLng => [lat, lng]), 8))
+        setFonteRota('estrada')
+      })
+      .catch(() => {
+        if (ac.signal.aborted) return
+        setRota(linhaReta([origem.lat, origem.lng], [destino.lat, destino.lng], 200))
+        setFonteRota('reta')
+      })
+      .finally(() => { if (!ac.signal.aborted) setCalc(false) })
+    return () => ac.abort()
+  }, [origem, destino])
+
+  useEffect(() => {
+    if (!iniciada) visRef.current = visInicial(cfg.ncomp, cfg.horaPartida)
+  }, [iniciada, cfg.ncomp, cfg.horaPartida])
+
+  // motor: avanca a cada fotograma; a interface atualiza 4 vezes por segundo
+  useEffect(() => {
+    let raf = 0
+    let ult = performance.now()
+    const loop = (agora: number) => {
+      raf = requestAnimationFrame(loop)
+      const dt = Math.min((agora - ult) / 1000, 0.25)
+      ult = agora
+      const s = simRef.current
+      if (s && !pausaRef.current) { s.avancar(dt * velRef.current); visRef.current = visDe(s) }
+    }
+    raf = requestAnimationFrame(loop)
+    const t1 = window.setInterval(() => {
+      const s = simRef.current
+      if (!s) return
+      const sn = s.snap()
+      snapRef.current = sn
+      setSnap(sn)
+    }, 250)
+    const t2 = window.setInterval(() => { const s = simRef.current; if (s) setGraf(s.hist.slice()) }, 1000)
+    return () => { cancelAnimationFrame(raf); window.clearInterval(t1); window.clearInterval(t2) }
+  }, [])
+
+  useEffect(() => { if (snap?.resumo) setRelatorio(true) }, [snap?.resumo])
+
+  useEffect(() => {
+    const f = () => setFs(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', f)
+    return () => document.removeEventListener('fullscreenchange', f)
+  }, [])
+
+  const ecraInteiro = () => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void caixa.current?.requestFullscreen()
+  }
+
+  const aoClicar = (lat: number, lng: number) => {
+    if (iniciada) return
+    if (modo === 'origem') { setOrigem({ nome: 'Ponto marcado no mapa', lat, lng }); setModo('nenhum') }
+    else if (modo === 'destino') { setDestino({ nome: 'Ponto marcado no mapa', lat, lng }); setModo('nenhum') }
+    else if (modo === 'posto' && rotaPrep) {
+      const p = projetar(rotaPrep, lat, lng)
+      const f = Math.max(0.03, Math.min(0.97, p.d / rotaPrep.total))
+      setPostosF((ps) => (ps.some((x) => Math.abs(x - f) < 0.02) ? ps : [...ps, f].sort((a, b) => a - b)))
+    }
+  }
+
+  const iniciar = () => {
+    if (!rotaPrep || !origem || !destino || rotaPrep.total < 500) return
+    const c: Config = { ...cfg, postos: postosF }
+    const s = new Simulador(c, rotaPrep)
+    s.iniciar()
+    simRef.current = s
+    visRef.current = visDe(s)
+    const sn = s.snap()
+    snapRef.current = sn
+    setSnap(sn)
+    setGraf([])
+    pausaRef.current = false
+    setPausado(false)
+    setModo('nenhum')
+    setIniciada(true)
+    setRelatorio(false)
+    setAba('hardware')
+  }
+
+  const reiniciar = () => {
+    simRef.current = null
+    snapRef.current = null
+    setSnap(null)
+    setGraf([])
+    pausaRef.current = false
+    setPausado(false)
+    setIniciada(false)
+    setRelatorio(false)
+    setAba('operacao')
+  }
+
+  const carregarLimites = async () => {
+    const { data } = await supabase.from('parametros').select('chave, valor')
+    const m: Record<string, number> = {}
+    for (const r of (data ?? []) as { chave: string; valor: number }[]) m[r.chave] = Number(r.valor)
+    setCfg((c) => ({
+      ...c,
+      desvioKm: m.desvio_km ?? c.desvioKm, travagemG: m.limite_travagem_g ?? c.travagemG,
+      inclinacaoGraus: m.limite_inclinacao_graus ?? c.inclinacaoGraus, paragemMin: m.paragem_max_min ?? c.paragemMin,
+      gasLel: m.limite_gas_lel ?? c.gasLel,
+    }))
+  }
+
+  const exportarCsv = () => {
+    if (!snap) return
+    const esc = (x: string) => `"${x.replace(/"/g, '""')}"`
+    const linhas = ['hora_simulada;decorrido;tipo;nivel;titulo;detalhe']
+    for (const e of snap.eventos) {
+      linhas.push([fmtHora(cfg.horaPartida + e.t / 3600), fmtDur(e.t), e.tipo, e.nivel ?? '', esc(e.titulo), esc(e.detalhe)].join(';'))
+    }
+    const blob = new Blob(['\ufeff' + linhas.join('\n')], { type: 'text/csv;charset=utf-8' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `simulacao-${cfg.matricula}.csv`
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+
+  const ativa = iniciada && snap !== null && snap.fase !== 'concluida' && snap.fase !== 'pronto'
+  const pr = snap && snap.total > 0 ? (snap.d / snap.total) * 100 : 0
+  const alturaCena = fs ? 'h-[calc(100vh-230px)]' : 'h-[580px]'
+
+  const mapaEl = (
+    <MapaSim rota={rota} origem={origemLL} destino={destinoLL} postos={postosPos} modo={modo} onClick={aoClicar} snapRef={snapRef} seguir={seguirMapa && iniciada} />
+  )
+  const cenaEl = rotaPrep ? (
+    <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-sm text-white/70">A carregar o 3D…</div>}>
+      <Cena3D rota={rotaPrep} visRef={visRef} ncomp={cfg.ncomp} onu={prod.onu} perigo={prod.perigo} postosD={postosD} camara={camara} />
+    </Suspense>
+  ) : (
+    <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white/70">Defina a origem e o destino para ver a viatura e o percurso em 3D.</div>
+  )
+
+  const cfgBloq = iniciada
+  const setN = (k: keyof Config, v: number) => setCfg((c) => ({ ...c, [k]: v }))
+  const hhmm = `${p2(Math.floor(cfg.horaPartida))}:${p2(Math.floor((cfg.horaPartida % 1) * 60))}`
 
   return (
-    <>
+    <div ref={caixa} className={clsx('bg-canvas', fs && 'h-screen overflow-auto p-4')}>
       <PageHeader
-        title="Simulação 3D"
-        subtitle="Acompanhe uma operação simulada do terminal ao destino e injete ocorrências para ver os alertas. Os dados são simulados: não são gravados e não afetam as operações reais."
+        title="Simulação operacional"
+        subtitle="Operação simulada com o equipamento a medir e a plataforma a gerar os alertas. Os dados são simulados: não são gravados e não afetam as operações reais."
       />
-      <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
-        <div className="relative overflow-hidden rounded-lg border border-line" style={{ height: 'calc(100vh - 230px)', minHeight: 520, background: '#0e1a26' }}>
-          <div ref={caixa} className="absolute inset-0" />
-          <div className="absolute left-3 top-3 rounded bg-black/60 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">Ambiente demonstrativo · dados simulados</div>
-          <div className="absolute bottom-3 left-3 flex flex-wrap gap-2">
-            {!iniciada || relatorio
-              ? <button className={btn + ' btn-primary'} onClick={() => api.current?.iniciar()}><Play className="size-3.5" /> Iniciar operação</button>
-              : <>
-                  <button className={btn} onClick={() => api.current?.pausar()}>{pausado ? <Play className="size-3.5" /> : <Pause className="size-3.5" />} {pausado ? 'Retomar' : 'Pausar'}</button>
-                  <button className={btn} onClick={() => api.current?.iniciar()}><RotateCcw className="size-3.5" /> Reiniciar</button>
-                </>}
-            <select className={btn} value={vel} onChange={(e) => { const v = Number(e.target.value); setVel(v); api.current?.velocidade(v) }} aria-label="Velocidade">
-              <option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option>
-            </select>
-            <button className={btn} onClick={() => { setSeguir((s) => { api.current?.camara(!s); return !s }) }}><Video className="size-3.5" /> {seguir ? 'Vista geral' : 'Seguir camião'}</button>
-          </div>
-          {relatorio && (
-            <div className="absolute inset-0 grid place-items-center bg-black/55 p-4">
-              <div className="card w-full max-w-md p-5">
-                <h2 className="text-[16px] font-semibold">Relatório da operação simulada</h2>
-                <div className="mt-3 grid grid-cols-3 gap-3 text-center">
-                  <div><div className="text-lg font-semibold tnum">{duracao}</div><div className="text-[11px] text-muted">Duração</div></div>
-                  <div><div className="text-lg font-semibold tnum">3</div><div className="text-[11px] text-muted">Postos verificados</div></div>
-                  <div><div className="text-lg font-semibold tnum">{alertas}</div><div className="text-[11px] text-muted">Alertas</div></div>
+
+      <div className="card mb-4 flex flex-wrap items-center gap-2 p-3">
+        {!iniciada ? (
+          <button type="button" className="btn btn-primary" disabled={!rotaPrep || calc} onClick={iniciar}><Play className="size-4" /> Iniciar operação</button>
+        ) : (
+          <>
+            <button type="button" className="btn" disabled={snap?.fase === 'concluida'} onClick={() => { pausaRef.current = !pausaRef.current; setPausado(pausaRef.current) }}>
+              {pausado ? <Play className="size-4" /> : <Pause className="size-4" />} {pausado ? 'Retomar' : 'Pausar'}
+            </button>
+            <button type="button" className="btn" onClick={reiniciar}><RotateCcw className="size-4" /> Nova simulação</button>
+          </>
+        )}
+        <label className="flex items-center gap-1.5 text-xs text-muted">Velocidade
+          <select className="rounded-lg border border-line bg-elevated px-2 py-1.5 text-[13px] text-ink" value={vel} onChange={(e) => { const v = Number(e.target.value); setVel(v); velRef.current = v }}>
+            {[1, 10, 30, 60, 120, 300].map((x) => <option key={x} value={x}>{x}×</option>)}
+          </select>
+        </label>
+        <label className="flex items-center gap-1.5 text-xs text-muted">Vista
+          <select className="rounded-lg border border-line bg-elevated px-2 py-1.5 text-[13px] text-ink" value={vista} onChange={(e) => setVista(e.target.value as Vista)}>
+            <option value="duplo">Mapa e 3D</option><option value="mapa">Só mapa</option><option value="3d">Só 3D</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-1.5 text-xs text-muted">Câmara 3D
+          <select className="rounded-lg border border-line bg-elevated px-2 py-1.5 text-[13px] text-ink" value={camara} onChange={(e) => setCamara(e.target.value as Camara)}>
+            <option value="seguir">Seguir</option><option value="lateral">Lateral</option><option value="aerea">Aérea</option><option value="livre">Livre</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-1.5 text-xs text-muted">
+          <input type="checkbox" checked={seguirMapa} onChange={(e) => setSeguirMapa(e.target.checked)} /> Mapa segue a viatura
+        </label>
+        <div className="ml-auto flex items-center gap-3">
+          {snap && <span className="font-mono text-xs text-muted">{fmtHora(snap.hora)} · {fmtDur(snap.t)}</span>}
+          <button type="button" className="btn" onClick={ecraInteiro}>{fs ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />} {fs ? 'Sair' : 'Ecrã inteiro'}</button>
+        </div>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="min-w-0 space-y-4">
+          <div className={clsx('relative isolate overflow-hidden rounded-lg border border-line bg-[#0e1a26]', alturaCena)}>
+            <div className={clsx('grid h-full w-full gap-px', vista === 'duplo' ? 'md:grid-cols-2' : 'grid-cols-1')}>
+              {vista !== '3d' && <div className="relative h-full min-h-0">{mapaEl}</div>}
+              {vista !== 'mapa' && <div className="relative h-full min-h-0">{cenaEl}</div>}
+            </div>
+
+            <div className="pointer-events-none absolute left-3 top-3 z-[1100] rounded bg-black/65 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
+              Ambiente demonstrativo · dados simulados
+            </div>
+            {snap && (
+              <div className="pointer-events-none absolute right-3 top-3 z-[1100] rounded bg-black/65 px-3 py-2 text-right text-white">
+                <div className="text-[11px] text-white/70">{FASES[snap.fase]}</div>
+                <div className="text-[22px] font-semibold leading-tight tnum">{f0(snap.v * 3.6)} <span className="text-xs font-normal">km/h</span></div>
+                <div className="text-[11px] tnum text-white/70">{snap.alertas.length} alerta(s)</div>
+              </div>
+            )}
+            {modo !== 'nenhum' && !iniciada && (
+              <div className="absolute left-1/2 top-3 z-[1100] -translate-x-1/2 rounded bg-brand px-3 py-1 text-xs font-semibold text-white">
+                {modo === 'posto' ? 'Clique na rota para pôr um posto' : `Clique no mapa para marcar ${modo === 'origem' ? 'a origem' : 'o destino'}`}
+              </div>
+            )}
+            {snap && (
+              <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[1100] rounded bg-black/65 px-3 py-2 text-white">
+                <div className="relative h-1.5 rounded-full bg-white/25">
+                  <div className="h-full rounded-full bg-brand" style={{ width: `${pr}%` }} />
+                  {postosF.map((f, i) => <span key={i} className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white" style={{ left: `${f * 100}%` }} />)}
                 </div>
-                <ul className="mt-4 max-h-48 divide-y divide-line/70 overflow-auto text-[12.5px]">
-                  {eventos.map((e) => <li key={e.id} className="py-1.5"><span className="font-mono text-muted">{e.hora}</span> <span className={COR[e.tipo]}>{e.texto}</span></li>)}
-                </ul>
-                <div className="mt-4 flex gap-2">
-                  <button className="btn btn-primary" onClick={() => api.current?.iniciar()}>Simular de novo</button>
-                  <button className="btn" onClick={() => setRelatorio(false)}>Fechar</button>
+                <div className="mt-1 flex justify-between text-[11px] tnum text-white/80">
+                  <span>{f1(snap.d / 1000)} km de {f1(snap.total / 1000)} km</span>
+                  <span>{snap.ocorrencias.length ? snap.ocorrencias.join(' · ') : 'Sem ocorrências ativas'}</span>
                 </div>
               </div>
-            </div>
+            )}
+
+            {relatorio && snap?.resumo && (
+              <div className="absolute inset-0 z-[1200] grid place-items-center bg-black/60 p-4">
+                <div className="card max-h-full w-full max-w-lg overflow-auto p-5">
+                  <h2 className="text-[16px] font-semibold">Relatório da operação simulada</h2>
+                  <div className="mt-3 grid grid-cols-3 gap-3 text-center">
+                    <div><div className="text-lg font-semibold tnum">{fmtDur(snap.resumo.durS)}</div><div className="text-[11px] text-muted">Duração</div></div>
+                    <div><div className="text-lg font-semibold tnum">{f1(snap.resumo.km)} km</div><div className="text-[11px] text-muted">Percurso</div></div>
+                    <div><div className="text-lg font-semibold tnum">{snap.resumo.alertas}</div><div className="text-[11px] text-muted">Alertas ({snap.resumo.criticos} crít.)</div></div>
+                  </div>
+                  <div className="mt-4 rounded-lg border border-line p-3 text-[13px]">
+                    <div className="flex justify-between"><span className="text-muted">Declarado</span><b className="tnum">{f0(snap.resumo.declTot)} L</b></div>
+                    <div className="flex justify-between"><span className="text-muted">Entregue (a 15 °C)</span><b className="tnum">{f0(snap.resumo.entregue)} L</b></div>
+                    <div className="flex justify-between"><span className="text-muted">Diferença</span><b className={clsx('tnum', Math.abs(snap.resumo.difPct) > cfg.tolVolPct && 'text-danger')}>{snap.resumo.difPct >= 0 ? '+' : ''}{f1(snap.resumo.difPct)} %</b></div>
+                    <div className="flex justify-between"><span className="text-muted">Peso saída / chegada</span><b className="tnum">{f0(snap.resumo.pesoSaida)} / {f0(snap.resumo.pesoChegada)} kg</b></div>
+                  </div>
+                  {snap.resumo.postos.length > 0 && (
+                    <ul className="mt-3 text-[12.5px]">{snap.resumo.postos.map((p, i) => <li key={i} className="border-t border-line/70 py-1">{p}</li>)}</ul>
+                  )}
+                  <p className="mt-3 text-xs text-muted">As anomalias são indícios para verificação fiscal, nunca uma classificação automática de desvio de combustível.</p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button type="button" className="btn btn-primary" onClick={exportarCsv}>Exportar CSV</button>
+                    <button type="button" className="btn" onClick={reiniciar}>Nova simulação</button>
+                    <button type="button" className="btn" onClick={() => setRelatorio(false)}>Fechar</button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {iniciada && (
+            <Section title="Gráficos" subtitle="O que o equipamento mediu ao longo da viagem">
+              <GraficosSim hist={graf} ncomp={cfg.ncomp} cfg={cfg} />
+            </Section>
           )}
         </div>
 
-        <aside className="card flex flex-col p-4" style={{ maxHeight: 'calc(100vh - 230px)', minHeight: 520 }}>
-          <div className="flex items-center justify-between">
-            <span className="text-[13px] font-semibold">Estado</span>
-            <span className="text-[12.5px] font-semibold">{estado}</span>
-          </div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-brand" style={{ width: `${prog}%` }} /></div>
-          <div className="mt-1 text-right text-[11.5px] text-muted tnum">{prog}% do percurso</div>
-
-          <div className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Injetar ocorrência</div>
-          <div className="mt-2 grid gap-2">
-            <button className="btn text-xs" disabled={!ativo} onClick={() => api.current?.ocorrencia('desvio')}>Desvio de rota</button>
-            <button className="btn text-xs" disabled={!ativo} onClick={() => api.current?.ocorrencia('paragem')}>Paragem fora de ponto previsto</button>
-            <button className="btn text-xs" disabled={!ativo} onClick={() => api.current?.ocorrencia('sinal')}>Perda de sinal</button>
-          </div>
-
-          <div className="mt-4 flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-muted">
-            <span>Cronologia</span><span className="normal-case tnum">{alertas} alerta(s)</span>
-          </div>
-          <ul className="mt-2 flex-1 divide-y divide-line/70 overflow-auto text-[12.5px]">
-            {eventos.length === 0 && <li className="py-3 text-muted">Carregue em “Iniciar operação”.</li>}
-            {[...eventos].reverse().map((e) => (
-              <li key={e.id} className="py-2"><span className="font-mono text-muted">{e.hora}</span> <span className={COR[e.tipo]}>{e.texto}</span></li>
+        <div className="min-w-0">
+          <div className="mb-3 flex flex-wrap gap-1.5">
+            {([['operacao', 'Operação'], ['hardware', 'Hardware'], ['ocorrencias', 'Ocorrências'], ['registo', 'Registo']] as [Aba, string][]).map(([k, l]) => (
+              <button key={k} type="button" className={aba === k ? 'btn btn-primary !py-1.5 text-xs' : 'btn !py-1.5 text-xs'} onClick={() => setAba(k)}>{l}</button>
             ))}
-          </ul>
-        </aside>
+          </div>
+
+          {aba === 'operacao' && (
+            <div className="space-y-4">
+              <Section title="Itinerário" subtitle={cfgBloq ? 'Bloqueado durante a simulação' : 'Origem e destino'}>
+                <div className="space-y-3">
+                  <EscolhaPonto titulo="Origem" ponto={origem} onChange={setOrigem} marcando={modo === 'origem'} onMarcar={() => setModo(modo === 'origem' ? 'nenhum' : 'origem')} locais={locais} desativado={cfgBloq} />
+                  <EscolhaPonto titulo="Destino" ponto={destino} onChange={setDestino} marcando={modo === 'destino'} onMarcar={() => setModo(modo === 'destino' ? 'nenhum' : 'destino')} locais={locais} desativado={cfgBloq} />
+                  {!cfgBloq && (
+                    <div className="flex flex-wrap gap-2">
+                      {EXEMPLOS.map((x) => <button key={x.nome} type="button" className="btn !py-1.5 text-xs" onClick={() => { setOrigem(x.o); setDestino(x.d) }}>Exemplo: {x.nome}</button>)}
+                    </div>
+                  )}
+                  <div className="text-xs text-muted">
+                    {calc ? 'A calcular a rota…' : rotaPrep
+                      ? `${f1(rotaPrep.total / 1000)} km · ${fonteRota === 'estrada' ? 'por estrada (OSRM)' : 'linha reta (serviço de rotas indisponível)'} · cerca de ${fmtDur((rotaPrep.total / (cfg.velMedia / 3.6)))}`
+                      : 'Defina a origem e o destino.'}
+                    {rotaPrep && rotaPrep.total < 500 && <span className="text-danger"> Distância demasiado curta para simular.</span>}
+                  </div>
+                </div>
+              </Section>
+
+              <Section title="Postos de controlo" subtitle="Onde o fiscal verifica a viatura">
+                <div className="grid grid-cols-2 gap-3">
+                  <Campo label="Número de postos">
+                    <select className={campo} disabled={cfgBloq} value={nPostos} onChange={(e) => { const n = Number(e.target.value); setNPostos(n); setPostosF(uniformes(n)) }}>
+                      {[0, 1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
+                    </select>
+                  </Campo>
+                  <div className="flex items-end gap-2">
+                    <button type="button" className={modo === 'posto' ? 'btn btn-primary w-full text-xs' : 'btn w-full text-xs'} disabled={cfgBloq || !rotaPrep} onClick={() => setModo(modo === 'posto' ? 'nenhum' : 'posto')}>Pôr no mapa</button>
+                  </div>
+                </div>
+                <div className="mt-2 text-xs text-muted">
+                  {postosF.length === 0 ? 'Sem postos.' : postosF.map((f, i) => `P${i + 1}: km ${f1((rotaPrep ? f * rotaPrep.total : 0) / 1000)}`).join(' · ')}
+                </div>
+                {!cfgBloq && postosF.length > 0 && <button type="button" className="btn mt-2 !py-1.5 text-xs" onClick={() => { setPostosF([]); setNPostos(0) }}>Limpar postos</button>}
+              </Section>
+
+              <Section title="Operação" subtitle="Dados da viatura e da carga">
+                <div className="grid grid-cols-2 gap-3">
+                  <Campo label="Matrícula"><input className={campo} list="sim-mat" disabled={cfgBloq} value={cfg.matricula} onChange={(e) => setCfg((c) => ({ ...c, matricula: e.target.value.toUpperCase() }))} /></Campo>
+                  <Campo label="Motorista"><input className={campo} list="sim-mot" disabled={cfgBloq} value={cfg.motorista} onChange={(e) => setCfg((c) => ({ ...c, motorista: e.target.value }))} /></Campo>
+                  <datalist id="sim-mat">{viaturas.map((v) => <option key={v.matricula} value={v.matricula} />)}</datalist>
+                  <datalist id="sim-mot">{motoristas.map((m) => <option key={m.id} value={m.nome} />)}</datalist>
+                  <Campo label="Produto">
+                    <select className={campo} disabled={cfgBloq} value={cfg.produto} onChange={(e) => setCfg((c) => ({ ...c, produto: e.target.value }))}>
+                      {PRODUTOS.map((p) => <option key={p.nome} value={p.nome}>{p.nome} (ONU {p.onu})</option>)}
+                    </select>
+                  </Campo>
+                  <Campo label="Quantidade (L)"><input className={campo} inputMode="numeric" disabled={cfgBloq} value={cfg.totalL} onChange={(e) => setN('totalL', Math.max(1000, num(e.target.value, 1000)))} /></Campo>
+                  <Campo label="Compartimentos">
+                    <select className={campo} disabled={cfgBloq} value={cfg.ncomp} onChange={(e) => setN('ncomp', Number(e.target.value))}>
+                      {[2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n}</option>)}
+                    </select>
+                  </Campo>
+                  <Campo label="Velocidade média (km/h)"><input className={campo} inputMode="numeric" disabled={cfgBloq} value={cfg.velMedia} onChange={(e) => setN('velMedia', Math.max(20, Math.min(100, num(e.target.value, 65))))} /></Campo>
+                  <Campo label="Hora de partida">
+                    <input type="time" className={campo} disabled={cfgBloq} value={hhmm} onChange={(e) => { const [h, m] = e.target.value.split(':').map(Number); setN('horaPartida', (h ?? 0) + (m ?? 0) / 60) }} />
+                  </Campo>
+                  <Campo label="Cenário">
+                    <select className={campo} disabled={cfgBloq} value={cfg.cenario} onChange={(e) => setCfg((c) => ({ ...c, cenario: e.target.value }))}>
+                      {Object.entries(CENARIOS).map(([k, v]) => <option key={k} value={k}>{v.nome}</option>)}
+                    </select>
+                  </Campo>
+                </div>
+              </Section>
+
+              <Section title="Limites de alerta" subtitle="Os mesmos que a plataforma aplica">
+                <div className="grid grid-cols-2 gap-3">
+                  <Campo label="Desvio da rota (km)"><input className={campo} disabled={cfgBloq} value={cfg.desvioKm} onChange={(e) => setN('desvioKm', num(e.target.value, 3))} /></Campo>
+                  <Campo label="Tolerância do volume (%)"><input className={campo} disabled={cfgBloq} value={cfg.tolVolPct} onChange={(e) => setN('tolVolPct', num(e.target.value, 3))} /></Campo>
+                  <Campo label="Travagem brusca (g)"><input className={campo} disabled={cfgBloq} value={cfg.travagemG} onChange={(e) => setN('travagemG', num(e.target.value, 0.45))} /></Campo>
+                  <Campo label="Inclinação (°)"><input className={campo} disabled={cfgBloq} value={cfg.inclinacaoGraus} onChange={(e) => setN('inclinacaoGraus', num(e.target.value, 35))} /></Campo>
+                  <Campo label="Paragem não prevista (min)"><input className={campo} disabled={cfgBloq} value={cfg.paragemMin} onChange={(e) => setN('paragemMin', num(e.target.value, 15))} /></Campo>
+                  <Campo label="Vapores (% LEL)"><input className={campo} disabled={cfgBloq} value={cfg.gasLel} onChange={(e) => setN('gasLel', num(e.target.value, 10))} /></Campo>
+                </div>
+                {!cfgBloq && <button type="button" className="btn mt-3 !py-1.5 text-xs" onClick={() => void carregarLimites()}>Usar limites da plataforma</button>}
+              </Section>
+            </div>
+          )}
+
+          {aba === 'hardware' && <HardwareSim snap={snap} cfg={cfg} />}
+
+          {aba === 'ocorrencias' && (
+            <div className="space-y-4">
+              <Section title="Injetar ocorrência" subtitle="Muda o que o equipamento mede; os alertas vêm das regras da plataforma">
+                <div className="grid grid-cols-2 gap-3">
+                  <Campo label="Compartimento">
+                    <select className={campo} value={oc.comp} onChange={(e) => setOc((o) => ({ ...o, comp: Number(e.target.value) }))}>
+                      {Array.from({ length: cfg.ncomp }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+                    </select>
+                  </Campo>
+                  <Campo label="Litros"><input className={campo} value={oc.litros} onChange={(e) => setOc((o) => ({ ...o, litros: num(e.target.value, 400) }))} /></Campo>
+                  <Campo label="Duração (min)"><input className={campo} value={oc.minutos} onChange={(e) => setOc((o) => ({ ...o, minutos: num(e.target.value, 20) }))} /></Campo>
+                  <Campo label="Desvio (km)"><input className={campo} value={oc.km} onChange={(e) => setOc((o) => ({ ...o, km: num(e.target.value, 5) }))} /></Campo>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  {OCS.map((x) => (
+                    <button key={x.tipo} type="button" className="btn !py-2 text-xs" disabled={!ativa} onClick={() => simRef.current?.injetar(x.tipo, oc)}>{x.nome}</button>
+                  ))}
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" className="btn text-xs" disabled={!ativa} onClick={() => simRef.current?.terminarOcorrencias()}>Terminar ocorrências</button>
+                  {snap?.aguarda && <button type="button" className="btn btn-primary text-xs" onClick={() => simRef.current?.autorizar()}>Fiscal autoriza a continuação</button>}
+                </div>
+                {!ativa && <p className="mt-2 text-xs text-muted">As ocorrências ficam disponíveis durante a operação.</p>}
+                {snap && snap.ocorrencias.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {snap.ocorrencias.map((o) => <span key={o} className="badge badge-warn">{o}</span>)}
+                  </div>
+                )}
+              </Section>
+            </div>
+          )}
+
+          {aba === 'registo' && (
+            <div className="space-y-4">
+              <Section title={`Alertas (${snap?.alertas.length ?? 0})`} bodyClassName="p-0">
+                {(!snap || snap.alertas.length === 0) && <div className="px-5 py-6 text-center text-[13px] text-muted">Sem alertas.</div>}
+                <ul>
+                  {snap && [...snap.alertas].reverse().map((a) => (
+                    <li key={a.id} className="border-t border-line/70 px-4 py-2.5 first:border-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-[13px] font-semibold">{a.titulo}</span>
+                        <span className={clsx('badge', a.nivel === 'critico' ? 'badge-danger' : a.nivel === 'elevado' ? 'badge-warn' : 'badge-neutral')}>{a.nivel}</span>
+                      </div>
+                      <div className="mt-0.5 text-xs text-muted">{a.detalhe}</div>
+                      <div className="mt-1 font-mono text-[11px] text-muted">{fmtHora(cfg.horaPartida + a.t / 3600)}</div>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+              <Section title="Cronologia" bodyClassName="p-0">
+                {(!snap || snap.eventos.length === 0) && <div className="px-5 py-6 text-center text-[13px] text-muted">Sem eventos.</div>}
+                <ul className="max-h-[480px] overflow-auto">
+                  {snap && [...snap.eventos].reverse().slice(0, 120).map((e) => (
+                    <li key={e.id} className="border-t border-line/70 px-4 py-2 text-[12.5px] first:border-0">
+                      <span className="font-mono text-muted">{fmtHora(cfg.horaPartida + e.t / 3600)}</span>{' '}
+                      <span className={clsx('font-medium', e.tipo === 'alerta' ? 'text-danger' : e.tipo === 'ok' ? 'text-ok' : e.tipo === 'registo' ? 'text-warn' : '')}>{e.titulo}</span>
+                      {e.detalhe && <div className="text-xs text-muted">{e.detalhe}</div>}
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            </div>
+          )}
+        </div>
       </div>
-    </>
+    </div>
   )
 }
