@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import PageHeader from '@/components/ui/PageHeader'
 import Section from '@/components/ui/Section'
-import { transportadoras } from '@/data/cadastros'
+import { supabase } from '@/lib/supabase'
 import { useDados } from '@/lib/dados'
 import * as A from '@/lib/acoes'
 
@@ -27,6 +27,7 @@ const campo = 'mt-1 block w-full rounded-lg border border-line bg-elevated px-3 
 export default function Utilizadores() {
   useDados()
   const [lista, setLista] = useState<A.UtilizadorLinha[]>([])
+  const [transportadoras, setTransportadoras] = useState<{ id: string; nome: string }[]>([])
   const [email, setEmail] = useState('')
   const [nome, setNome] = useState('')
   const [perfil, setPerfil] = useState('')
@@ -37,7 +38,10 @@ export default function Utilizadores() {
   const [reset, setReset] = useState<{ email: string; senha: string } | null>(null)
 
   const carregar = useCallback(async () => {
+    const tr = await supabase.from('transportadoras').select('id, nome').order('nome')
+    if (tr.data) setTransportadoras(tr.data as { id: string; nome: string }[])
     const r = await A.listarUtilizadores()
+    if (!r.ok) setMsg({ ok: false, texto: r.erro ?? 'Não foi possível listar as contas.' })
     if (r.ok && Array.isArray(r.dados)) setLista(r.dados as A.UtilizadorLinha[])
   }, [])
   useEffect(() => { void carregar() }, [carregar])

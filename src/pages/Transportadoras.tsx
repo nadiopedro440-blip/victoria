@@ -9,7 +9,7 @@ import { transportadoras, type Transportadora } from '@/data/cadastros'
 import { exportCsv } from '@/lib/csv'
 import { useAuth } from '@/lib/auth'
 import { carregarDados, useDados } from '@/lib/dados'
-import { editarTransportadora } from '@/lib/acoes'
+import { editarTransportadora, registarTransportadora } from '@/lib/acoes'
 
 const LIC = {
   valida: { tom: 'ok', label: 'Válida' },
@@ -25,6 +25,19 @@ export default function Transportadoras() {
   const [ed, setEd] = useState<{ id: string; nome: string; nif: string; licenca: string; estado: string; contacto: string } | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null)
   const [a, setA] = useState(false)
+  const [nova, setNova] = useState<{ nome: string; nif: string; licenca: string; contacto: string } | null>(null)
+  const criar = async () => {
+    if (!nova) return
+    if (!nova.nome.trim() || !nova.nif.trim()) { setMsg({ ok: false, t: 'Preencha o nome e o NIF.' }); return }
+    setA(true)
+    setMsg(null)
+    const r = await registarTransportadora(nova)
+    setA(false)
+    if (!r.ok) { setMsg({ ok: false, t: r.erro ?? 'Não foi possível registar.' }); return }
+    setMsg({ ok: true, t: 'Transportadora ' + String(r.dados ?? '') + ' registada.' })
+    setNova(null)
+    await carregarDados(true)
+  }
 
   const abrir = (t: Transportadora) => {
     setMsg(null)
@@ -69,6 +82,19 @@ export default function Transportadoras() {
         ]}
       />
       {msg && <div className={'mb-4 rounded-lg border px-3.5 py-2.5 text-sm ' + (msg.ok ? 'border-ok/30 bg-ok/10 text-ok' : 'border-danger/30 bg-danger/10 text-danger')}>{msg.t}</div>}
+      {admin && !ed && (nova ? (
+        <Section className="mb-4" title="Nova transportadora" subtitle="Cria uma transportadora nova, com um ID novo. Não altera as existentes.">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block"><span className="text-xs text-muted">Nome *</span><input className={campo} value={nova.nome} onChange={(e) => setNova({ ...nova, nome: e.target.value })} /></label>
+            <label className="block"><span className="text-xs text-muted">NIF *</span><input className={campo} value={nova.nif} onChange={(e) => setNova({ ...nova, nif: e.target.value })} /></label>
+            <label className="block"><span className="text-xs text-muted">Licença</span><input className={campo} value={nova.licenca} onChange={(e) => setNova({ ...nova, licenca: e.target.value })} /></label>
+            <label className="block"><span className="text-xs text-muted">Contacto</span><input className={campo} value={nova.contacto} onChange={(e) => setNova({ ...nova, contacto: e.target.value })} /></label>
+          </div>
+          <div className="mt-4 flex gap-2"><button className="btn btn-primary" disabled={a} onClick={() => void criar()}>Registar</button><button className="btn" onClick={() => setNova(null)}>Cancelar</button></div>
+        </Section>
+      ) : (
+        <div className="mb-4"><button className="btn btn-primary" onClick={() => { setMsg(null); setNova({ nome: '', nif: '', licenca: '', contacto: '' }) }}>Nova transportadora</button></div>
+      ))}
       {admin && ed && (
         <Section className="mb-4" title={`Editar ${ed.id}`} subtitle="As alterações ficam na auditoria.">
           <div className="grid gap-4 sm:grid-cols-2">

@@ -88,7 +88,7 @@ export default function ManutencaoRemota() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Tag tom={movel ? 'ok' : 'warn'}>{r.rede === '4g' ? 'Rede móvel' : r.rede === 'wifi' ? 'Wi-Fi' : 'Rede desconhecida'}</Tag>
-                  {e && <Tag tom={e.tom}>{(r.cmd_tipo ? TIPO[r.cmd_tipo] + ': ' : '') + e.l}</Tag>}
+                  {e && <Tag tom={e.tom}>{(r.cmd_tipo ? TIPO[r.cmd_tipo] + ': ' : '') + (r.cmd_estado === 'executado' && r.cmd_entrou_em ? 'Técnico entrou às ' + hora(r.cmd_entrou_em) : e.l)}</Tag>}
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2">

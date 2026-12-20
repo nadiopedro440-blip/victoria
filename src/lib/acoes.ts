@@ -285,6 +285,7 @@ export interface ManutRemota {
   cmd_resultado: string | null
   rede: string | null
   cmd_tipo: string | null
+  cmd_entrou_em: string | null
 }
 export const listarManutencaoRemota = () => chamar<ManutRemota[]>('manutencao_remota_lista', {})
 export const pedirManutencaoRemota = (matricula: string, motivo: string, forcar: boolean) =>

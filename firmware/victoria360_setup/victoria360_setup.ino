@@ -1,6 +1,6 @@
 // VICTORIA360 SETUP · firmware universal v2.1 (rede móvel ou Wi-Fi à escolha)
 // Placa: ESP32 Dev Module · Partition Scheme: Huge APP (3MB No OTA/1MB SPIFFS)
-// Bibliotecas: OneWire, DallasTemperature e, se USAR_MODEM = 1, TinyGSM (Volodymyr Shymanskyy)
+// Bibliotecas: TinyGSM (Volodymyr Shymanskyy), se USAR_MODEM = 1
 #define USAR_MODEM 1          // 0 = compila só com Wi-Fi (sem a biblioteca TinyGSM)
 
 #if USAR_MODEM
@@ -12,8 +12,12 @@
 #include "json_tol.h"
 // MANUT_REMOTA
 volatile bool soLeitura = false;
-volatile unsigned long abrirRemoto = 0;
+volatile unsigned long abrirRemoto = 0;   // REMOTO_062
+volatile bool reconfPedida = false, aberturaLocal = false, avisarEntrada = false;
 bool bloqLeitura();
+// BLOQ_MOVEL
+#define CANAL_FIXO_MOVEL 0   // 0 = bancada (tudo livre); 1 = producao (associada em rede movel fica bloqueada)
+volatile unsigned long reconfAte = 0;
 #include "apn_auto.h"
 #include <WebServer.h>
 #include <Preferences.h>
@@ -21,15 +25,14 @@ bool bloqLeitura();
 #if USAR_MODEM
 #include <TinyGsmClient.h>
 #endif
-#include <OneWire.h>
-#include <DallasTemperature.h>
 #include <esp_system.h>
 #include <time.h>
+#include <sys/time.h>
 #include "mbedtls/sha256.h"
 
 const char* SUPA_URL  = "https://vgunktktibperxpaphfj.supabase.co";
 const char* SUPA_ANON = "sb_publishable_zUxUqkFAAvF2F0fFzHU46w_4rNOvxr-";
-const char* FW        = "2.1.0";
+const char* FW        = "2.2.0";
 
 // ---- pinos ----
 #define PIN_TEMP     4    // DS18B20 (+ resistência 4,7k ao 3V3)
@@ -46,8 +49,6 @@ const char* FW        = "2.1.0";
 #define PIN_MODEM_PWR -1  // PWRKEY do modem (-1 = não usado)
 #define MODEM_BAUD   115200
 
-OneWire ow(PIN_TEMP);
-DallasTemperature sensor(&ow);
 Preferences nvs;
 WebServer web(80);
 #if USAR_MODEM
@@ -80,6 +81,7 @@ float tempAtual = NAN, nivelPct = NAN; bool sensorOk = false;
 int valvEstado = -1, tampaEstado = -1, tampaAnt = -1, valvAnt = -1, batPct = -1; float batV = NAN;
 int tentativas = 0, falhasLogin = 0;
 unsigned long bloqueadoAte = 0, bloqLogin = 0, apFim = 0, ultimoOk = 0, reiniciarEm = 0;
+unsigned long tCmd = 0, tHora = 0;
 unsigned long tPing = 0, tEstado = 0, tLeitura = 0, tNivel = 0, tValv = 0, tGps = 0, tSens = 0, tLigar = 0;
 
 // ================================================================ PÁGINA
@@ -133,7 +135,7 @@ void carregarCfg() {
   cfg.tampa = nvs.getBool("c_tam", false); cfg.bat = nvs.getBool("c_bat", false);
   cfg.op = nvs.getString("c_op", "Unitel"); cfg.apn = nvs.getString("c_apn", "");
   cfg.wssid = nvs.getString("c_ws", ""); cfg.wpass = nvs.getString("c_wp", "");
-  cfg.canal = nvs.getInt("c_canal", 0);
+  cfg.canal = 0;   // arranca sempre em rede movel; o Wi-Fi de teste escolhe-se na pagina
   cfg.nmin = nvs.getInt("c_nmin", 0); cfg.nmax = nvs.getInt("c_nmax", 4095);
 }
 void guardarModulos() {
@@ -272,6 +274,19 @@ void httpMovel(bool get, const String& path, const String& corpo, int& cod, Stri
   httpReq(c, get, path, corpo, cod, resp);
 }
 int csqAtual() { return modem.getSignalQuality(); }
+void sincronizarHora() {
+  static bool ctzu = false;
+  if (!ctzu) { modem.sendAT("+CTZU=1"); modem.waitResponse(2000L); ctzu = true; }
+  modem.sendAT("+CCLK?");
+  if (modem.waitResponse(2000L, "+CCLK: \"") != 1) { logar("Hora da rede móvel indisponível"); return; }
+  String s = SerialAT.readStringUntil('"');
+  modem.waitResponse(1000L);
+  int yy = 0, mo = 0, dd = 0, hh = 0, mi = 0, ss = 0, zz = 0;
+  if (sscanf(s.c_str(), "%d/%d/%d,%d:%d:%d%d", &yy, &mo, &dd, &hh, &mi, &ss, &zz) < 6 || yy < 24 || yy > 60) { logar("Hora da rede ainda inválida: " + s); return; }
+  struct tm tmv = {}; tmv.tm_year = 100 + yy; tmv.tm_mon = mo - 1; tmv.tm_mday = dd; tmv.tm_hour = hh; tmv.tm_min = mi - zz * 15; tmv.tm_sec = ss;
+  struct timeval tv = { mktime(&tmv), 0 }; settimeofday(&tv, nullptr);
+  logar("Hora sincronizada pela rede móvel");
+}
 #else
 bool modemIniciar() { return false; }
 bool simPronta(String& d) { d = "Este firmware foi compilado sem módulo móvel (USAR_MODEM 0)."; return false; }
@@ -279,6 +294,7 @@ bool redeMovel(String& d) { d = "Este firmware foi compilado sem módulo móvel 
 bool dadosMoveis(String& d) { d = "Este firmware foi compilado sem módulo móvel (USAR_MODEM 0)."; return false; }
 void httpMovel(bool get, const String& path, const String& corpo, int& cod, String& resp) { cod = 0; resp = ""; }
 int csqAtual() { return -1; }
+void sincronizarHora() {}
 #endif
 
 bool ligarWifi(String& d) {
@@ -341,7 +357,8 @@ bool emparelhar(const String& codigo) {
   String d = jsonTol(r, "dispositivo"), c = jsonTol(r, "chave");
   if (d == "" || c == "") { setMsg("Resposta inesperada do servidor: " + r.substring(0, r.length() > 120 ? 120 : r.length())); logar("Resposta inesperada: " + r); return false; }
   { Lock l; disp = d; chave = c; }
-  nvs.putString("disp", d); nvs.putString("chave", c);   // o código nunca é guardado
+  // WIFI_TESTE: so a rede movel persiste; em Wi-Fi a associacao fica so em memoria
+  { int cn; { Lock l; cn = cfg.canal; } if (cn == 0) { nvs.putString("disp", d); nvs.putString("chave", c); } else logar("Wi-Fi de teste: associação não guardada (perde-se ao desligar)"); }
   emparelhado = true;
   logar("Unidade associada: " + d);
   return true;
@@ -350,7 +367,7 @@ void fecharAP() {
   if (!apOn) return;
   web.stop(); WiFi.softAPdisconnect(true);
   WiFi.mode(cfg.canal == 1 ? WIFI_STA : WIFI_OFF);
-  apOn = false; manutencao = false; apFim = 0;
+  apOn = false; manutencao = false; apFim = 0; reconfAte = 0; aberturaLocal = false;
   logar("Rede de configuração desligada");
 }
 
@@ -430,6 +447,24 @@ void enviarAbertura(bool aberta, const String& d, const String& k) {
   String c = "{\"p_dispositivo\":\"" + d + "\",\"p_chave\":\"" + k + "\",\"p_tipo\":\"abertura\",\"p_simulado\":false,\"p_aberto\":" + bs(aberta) + "}";
   post("maquete_evento", c, r); logar(aberta ? "Tampa aberta" : "Tampa fechada");
 }
+long numJson(const String& j, const String& k) {
+  int i = j.indexOf("\"" + k + "\":"); if (i < 0) return -1;
+  i += k.length() + 3; while (i < (int)j.length() && j[i] == ' ') i++;
+  return j.substring(i).toInt();
+}
+void verificarComandos(const String& d, const String& k) {
+  int canal; { Lock l; canal = cfg.canal; }
+  String r;
+  if (!post("dispositivo_comandos", "{\"p_dispositivo\":\"" + d + "\",\"p_chave\":\"" + k + "\",\"p_rede\":\"" + (canal == 1 ? "wifi" : "4g") + "\"}", r)) return;
+  long id = numJson(r, "id"); if (id < 0) return;
+  String tipo = jsonTol(r, "tipo"); long m = numJson(r, "min"); if (m < 1 || m > 30) m = 15;
+  String res = "ok";
+  if (tipo != "abrir_manutencao" && tipo != "desbloquear_reconfig") res = "tipo_desconhecido";
+  else { reconfPedida = (tipo == "desbloquear_reconfig"); abrirRemoto = (unsigned long)m; }
+  logar("Comando remoto: " + tipo + " (" + res + ")");
+  String x;
+  post("dispositivo_comando_resultado", "{\"p_dispositivo\":\"" + d + "\",\"p_chave\":\"" + k + "\",\"p_id\":" + String(id) + ",\"p_resultado\":\"" + res + "\"}", x);
+}
 void reportar() {
   unsigned long ag = millis();
   if (!linkOk) {
@@ -442,12 +477,10 @@ void reportar() {
   }
   String d, k; { Lock l; d = disp; k = chave; }
   if (ag - tPing > 12000UL) { tPing = ag; String r; post("dispositivo_ping", "{\"p_dispositivo\":\"" + d + "\",\"p_chave\":\"" + k + "\"}", r); if (!linkOk) return; }
+  if (avisarEntrada) { avisarEntrada = false; String re; post("dispositivo_tecnico_entrou", "{\"p_dispositivo\":\"" + d + "\",\"p_chave\":\"" + k + "\"}", re); if (!linkOk) return; }
+  if (ag - tCmd > 60000UL) { tCmd = ag; verificarComandos(d, k); if (!linkOk) return; }
+  if (cfg.canal == 0 && !horaOk && (tHora == 0 || ag - tHora > 300000UL)) { tHora = ag; sincronizarHora(); if (!linkOk) return; }
   if (ag - tEstado > 30000UL) { tEstado = ag; enviarEstado(d, k); if (!linkOk) return; }
-  if (ag - tLeitura > 15000UL) {
-    tLeitura = ag;
-    if (sensorOk) enviarLeitura("temperatura", tempAtual, d, k); else logar("Sensor de temperatura desligado");
-    if (!linkOk) return;
-  }
   if (cfg.nivel && !isnan(nivelPct) && ag - tNivel > 30000UL) { tNivel = ag; enviarLeitura("nivel", nivelPct, d, k); }
   if (cfg.valvula && valvEstado >= 0 && (valvEstado != valvAnt || ag - tValv > 60000UL)) { valvAnt = valvEstado; tValv = ag; enviarLeitura("valvula", valvEstado, d, k); }
   if (cfg.tampa && tampaEstado >= 0 && tampaEstado != tampaAnt) { if (tampaAnt >= 0) enviarAbertura(tampaEstado == 1, d, k); tampaAnt = tampaEstado; }
@@ -493,6 +526,8 @@ void apiLogin() {
   sess[k].id = id; sess[k].ate = ag + 600000UL; sess[k].nivel = n;
   web.sendHeader("Set-Cookie", "sid=" + id + "; Path=/; HttpOnly; SameSite=Strict");
   logar(String("Login: ") + (n == 2 ? "administrador" : "técnico"));
+  if (n == 2) avisarEntrada = true;
+  if (n == 2 && aberturaLocal && manutencao && apOn) reconfAte = apFim;
   js(200, "{\"ok\":true,\"nivel\":" + String(n) + "}");
 }
 void apiLogout() {
@@ -530,14 +565,25 @@ void apiInfo() {
        ",\"nmin\":" + String(cfg.nmin) + ",\"nmax\":" + String(cfg.nmax) + "}}";
   js(200, j);
 }
+bool bloqFixo() {
+#if CANAL_FIXO_MOVEL
+  bool livre = reconfAte && millis() < reconfAte;
+  if (emparelhado && cfg.canal == 0 && !livre) {
+    js(403, "{\"ok\":false,\"msg\":\"Unidade fixa na rede móvel. Para mudar de rede, desassociar ou repor, entre em manutenção (BOOT 3 s) como administrador.\"}");
+    return true;
+  }
+#endif
+  return false;
+}
 void apiRede() {
+  if (bloqFixo()) return;
   AUTH(1);
   int canal = web.arg("canal") == "1" ? 1 : 0;
   if (canal == 1) {
     String ws = web.arg("ws"), wp = web.arg("wp"); ws.trim();
     if (ws == "" || ws.length() > 32) { js(200, "{\"ok\":false,\"msg\":\"Indique o nome da rede Wi-Fi.\"}"); return; }
     { Lock l; cfg.canal = 1; cfg.wssid = ws; if (wp.length()) cfg.wpass = wp; }
-    nvs.putInt("c_canal", 1); nvs.putString("c_ws", ws); if (wp.length()) nvs.putString("c_wp", wp);
+    // Wi-Fi de teste: nao se grava
     WiFi.mode(apOn ? WIFI_AP_STA : WIFI_STA); WiFi.disconnect();
     linkOk = false; ntpIni = false; { Lock l; teste.est = 0; }
     logar("Canal: Wi-Fi (" + ws + ")");
@@ -646,15 +692,19 @@ void apiSenhas() {
   logar("Palavras-passe de acesso alteradas"); js(200, "{\"ok\":true}");
 }
 void apiDesassociar() {
+  if (bloqFixo()) return;
   AUTH(2);
   nvs.remove("disp"); nvs.remove("chave");
   { Lock l; disp = ""; chave = ""; }
   emparelhado = false; fase = 0; linkOk = false; setMsg("");
   logar("Unidade desassociada pelo administrador"); js(200, "{\"ok\":true}");
 }
-void apiRepor() { AUTH(2); logar("Reposição de fábrica pedida"); js(200, "{\"ok\":true}"); reiniciarEm = millis() + 1500; }
+void apiRepor() { AUTH(2); if (bloqFixo()) return; logar("Reposição de fábrica pedida"); js(200, "{\"ok\":true}"); reiniciarEm = millis() + 1500; }
 
 void iniciarPortal() {
+  static bool reg = false;
+  if (reg) { web.begin(); return; }
+  reg = true;
   const char* hdrs[] = { "Cookie" }; web.collectHeaders(hdrs, 1);
   web.on("/", HTTP_GET, []() { web.send_P(200, "text/html; charset=utf-8", PAGE); });
   web.on("/api/login", HTTP_POST, apiLogin);       web.on("/api/logout", HTTP_POST, apiLogout);
@@ -667,6 +717,15 @@ void iniciarPortal() {
   web.on("/api/repor", HTTP_POST, apiRepor);
   web.onNotFound([]() { web.sendHeader("Location", "/"); web.send(302, "text/plain", ""); });
   web.begin();
+}
+
+void abrirAP(unsigned long ms) {
+  if (apOn) { apFim = millis() + ms; manutencao = true; return; }
+  WiFi.mode(WIFI_AP_STA);
+  WiFi.softAP("VICTORIA360-SETUP", nvs.getString("wpa", "").c_str());
+  apOn = true; manutencao = true; apFim = millis() + ms;
+  iniciarPortal();
+  logar("Ponto de acesso aberto remotamente");
 }
 
 // ================================================================ SENSORES
@@ -690,9 +749,6 @@ void lerGps() {
   while (Serial2.available()) { char ch = Serial2.read(); if (ch == '\n') { gpsLinha(gpsBuf); gpsBuf = ""; } else if (ch != '\r' && gpsBuf.length() < 120) gpsBuf += ch; }
 }
 void lerSensores() {
-  static bool pedida = false;
-  if (pedida) { float t = sensor.getTempCByIndex(0); sensorOk = t != DEVICE_DISCONNECTED_C; tempAtual = sensorOk ? t : NAN; }
-  sensor.requestTemperatures(); pedida = true;
   if (cfg.nivel) { int raw = analogRead(PIN_NIVEL); nivelPct = constrain((raw - cfg.nmin) * 100.0f / (cfg.nmax - cfg.nmin), 0.0f, 100.0f); }
   if (cfg.bat) { batV = analogReadMilliVolts(PIN_BAT) * 2 / 1000.0f; batPct = (int)constrain((batV - 3.3f) / 0.9f * 100.0f, 0.0f, 100.0f); }
 }
@@ -713,15 +769,20 @@ void setup() {
     unsigned long t0 = millis();
     while (digitalRead(PIN_BOOT) == LOW && millis() - t0 < 10000) delay(50);
     unsigned long d = millis() - t0;
-    if (d >= 10000) { nvs.clear(); Serial.println("REPOSICAO DE FABRICA."); }
+    bool fixa = CANAL_FIXO_MOVEL && nvs.getString("disp", "") != "" && nvs.getInt("c_canal", 0) == 0;
+    if (d >= 10000 && fixa) { pedirManut = true; Serial.println("Reposicao por BOOT desativada (unidade fixa na rede movel). Manutencao aberta: use a pagina como administrador."); }
+    else if (d >= 10000) { nvs.clear(); Serial.println("REPOSICAO DE FABRICA."); }
     else if (d >= 3000) pedirManut = true;
   }
   provisionar();
+  if (nvs.getInt("c_canal", 0) == 1) {   // WIFI_TESTE: resto de teste por Wi-Fi: voltar ao estado de instalacao
+    nvs.remove("disp"); nvs.remove("chave"); nvs.remove("c_canal"); nvs.remove("c_ws"); nvs.remove("c_wp");
+    Serial.println("Configuracao por Wi-Fi (teste) removida: nova instalacao.");
+  }
   disp = nvs.getString("disp", ""); chave = nvs.getString("chave", ""); pinSim = nvs.getString("pin", "");
   emparelhado = disp != "" && chave != "";
   hostSup = String(SUPA_URL); hostSup.replace("https://", ""); if (hostSup.endsWith("/")) hostSup.remove(hostSup.length() - 1);
   carregarCfg(); aplicarCfg();
-  sensor.begin(); sensor.setWaitForConversion(false);
 
   if (emparelhado && !pedirManut) {
     WiFi.mode(cfg.canal == 1 ? WIFI_STA : WIFI_OFF);
@@ -729,7 +790,7 @@ void setup() {
   } else {
     WiFi.mode(WIFI_AP_STA);
     WiFi.softAP("VICTORIA360-SETUP", nvs.getString("wpa", "").c_str());
-    apOn = true; manutencao = pedirManut; if (pedirManut) apFim = millis() + 900000UL;
+    apOn = true; manutencao = pedirManut; aberturaLocal = pedirManut; if (pedirManut) apFim = millis() + 900000UL;
     iniciarPortal();
     Serial.println("==============================================");
     Serial.println(pedirManut ? "MODO MANUTENCAO (fecha em 15 min)" : "MODO INSTALACAO");
@@ -752,6 +813,12 @@ void loop() {
   horaOk = time(nullptr) > 1700000000;
   if (ag - tSens > 5000) { tSens = ag; lerSensores(); }
   lerContactos();
+  if (abrirRemoto) {
+    unsigned long m = abrirRemoto; abrirRemoto = 0;
+    abrirAP(m * 60000UL);
+    if (reconfPedida) { reconfAte = millis() + m * 60000UL; logar("Reconfiguração desbloqueada pela plataforma"); }
+    reconfPedida = false;
+  }
   if (apFim && ag > apFim) fecharAP();
   delay(2);
 }

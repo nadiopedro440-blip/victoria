@@ -7,6 +7,7 @@ import Tag from '@/components/ui/Tag'
 import QrLeitor from '@/components/QrLeitor'
 import VerificarSelo from '@/components/VerificarSelo'
 import ChecklistInspecao from '@/components/ChecklistInspecao'
+import ConciliacaoFiscal from '@/components/ConciliacaoFiscal'
 import { EstadoBadge, RiscoBadge } from '@/components/ui/Badges'
 import { alertas, operacoes, postos } from '@/data/mock'
 import { dispositivoDe, viaturas } from '@/data/cadastros'
@@ -233,6 +234,8 @@ if (t.startsWith('OP-')) {
                   </ul>
                 )}
               </div>
+
+              <ConciliacaoFiscal key={op.id} operacao={op.id} />
 
               <div className="mt-6 pt-5 border-t border-line">
                 <div className="text-sm font-semibold mb-3">{op.estado === 'em_descarga' ? 'Confirmação de entrega' : 'Decisão do fiscal'}</div>

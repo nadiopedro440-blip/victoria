@@ -38,6 +38,7 @@ export const NAV: NavGroup[] = [
     items: [
       { to: '/transportadoras', label: 'Transportadoras', icon: Building2, description: 'Registo e licenciamento das transportadoras.' },
       { to: '/viaturas', label: 'Viaturas', icon: Truck, description: 'Frota, estado do hardware e motorista de cada viatura.' },
+      { to: '/codigos-hardware', label: 'Código do hardware', icon: Truck, description: 'ID da unidade e código de associação do equipamento.' },
       { to: '/motoristas', label: 'Motoristas', icon: Users, description: 'Motoristas, viatura atribuída e conta de acesso.' },
       { to: '/dispositivos', label: 'Dispositivos', icon: Cpu, description: 'Equipamentos embarcados e firmware.' },
       { to: '/locais', label: 'Locais', icon: Flag, description: 'Origens e destinos com localização no mapa.' },
