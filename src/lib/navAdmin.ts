@@ -6,7 +6,7 @@ const grupo = (title: string, caminhos: string[]): NavGroup => ({
 })
 
 export const NAV_ADMIN: NavGroup[] = [
-  grupo('Geral', ['/', '/aprovacoes', '/alertas']),
+  grupo('Geral', ['/', '/simulacao', '/aprovacoes', '/alertas']),
   grupo('Pessoas', ['/utilizadores', '/fiscais', '/motoristas']),
   grupo('Frota', ['/transportadoras', '/viaturas', '/dispositivos']),
   grupo('Rede', ['/locais', '/postos']),

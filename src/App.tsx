@@ -29,6 +29,7 @@ const ROTAS: Record<string, string> = {
   '/configuracoes': 'Configuracoes',
   '/selos': 'Selos',
   '/registos': 'Registos',
+  '/simulacao': 'Simulacao',
   '/hardware': 'Hardware',
   '/turno': 'Turno',
   '/pontos-pista': 'PontosPista',

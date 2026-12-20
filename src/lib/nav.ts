@@ -1,4 +1,4 @@
-import {
+import { Box,
   Activity,
   CalendarClock,
   MapPin,
@@ -26,6 +26,7 @@ export const NAV: NavGroup[] = [
       { to: '/', label: 'Painel', icon: LayoutDashboard, description: 'Visão geral das operações e dos alertas.' },
       { to: '/viagem', label: 'A minha viagem', icon: Navigation, description: 'A sua operação, o trajeto e a confirmação como condutor.' },
       { to: '/sala-controlo', label: 'Sala de controlo', icon: Radar, description: 'Monitorização e rastreamento em tempo real. Só leitura, com código de acesso.' },
+      { to: '/simulacao', label: 'Simulação 3D', icon: Box, description: 'Simulação 3D de uma operação, do terminal ao destino, com ocorrências simuladas.' },
       { to: '/mapa', label: 'Mapa e pista', icon: MapIcon, description: 'Trajeto em tempo real e posição nos pontos lidos.' },
       { to: '/nova-operacao', label: 'Nova operação', icon: Plus, description: 'Escolher viatura, origem, destino e rota, e criar a operação.' },
       { to: '/operacoes', label: 'Operações', icon: RouteIcon, description: 'Operações de transporte e relatório da viagem.' },
