@@ -130,7 +130,7 @@ export default function Simulacao() {
       const dt = Math.min((agora - ult) / 1000, 0.05)
       ult = agora
       const s = simRef.current
-      if (s && !pausaRef.current) { s.avancar(Math.min(dt * (s.fase === 'carregamento' ? Math.max(velRef.current, 40) : velRef.current), 12)); visRef.current = visDe(s); posRef.current = s.pos }
+      if (s && !pausaRef.current) { s.avancar(Math.min(dt * (s.fase === 'carregamento' ? Math.max(velRef.current, 120) : velRef.current), 600)); visRef.current = visDe(s); posRef.current = s.pos }
     }
     raf = requestAnimationFrame(loop)
     const t1 = window.setInterval(() => {
@@ -265,9 +265,23 @@ export default function Simulacao() {
         )}
         <label className="flex items-center gap-1.5 text-xs text-muted">Velocidade
           <select className="rounded-lg border border-line bg-elevated px-2 py-1.5 text-[13px] text-ink" value={vel} onChange={(e) => { const v = Number(e.target.value); setVel(v); velRef.current = v }}>
-            {[1, 10, 30, 60, 120, 300].map((x) => <option key={x} value={x}>{x}×</option>)}
+            {[1, 10, 30, 60, 120, 300, 600, 1200, 3000].map((x) => <option key={x} value={x}>{x}×</option>)}
           </select>
         </label>
+        <label className="flex items-center gap-1.5 text-xs text-muted">Ver a operação em
+          <select className="rounded-lg border border-line bg-elevated px-2 py-1.5 text-[13px] text-ink" value="" disabled={!rotaPrep}
+            onChange={(e) => {
+              const alvo = Number(e.target.value)
+              if (!alvo || !rotaPrep) return
+              const tViagem = rotaPrep.total / (cfg.velMedia / 3.6) + postosF.length * 270 + 400
+              const v = Math.max(1, Math.min(3000, Math.round(tViagem / alvo)))
+              setVel(v); velRef.current = v
+            }}>
+            <option value="">escolher…</option>
+            <option value={30}>30 s</option><option value={60}>1 min</option><option value={120}>2 min</option><option value={300}>5 min</option>
+          </select>
+        </label>
+        {snap?.fase === 'carregamento' && <button type="button" className="btn btn-primary" onClick={() => simRef.current?.partirJa()}>Partir já</button>}
         <label className="flex items-center gap-1.5 text-xs text-muted">Vista
           <select className="rounded-lg border border-line bg-elevated px-2 py-1.5 text-[13px] text-ink" value={vista} onChange={(e) => setVista(e.target.value as Vista)}>
             <option value="duplo">Mapa e 3D</option><option value="mapa">Só mapa</option><option value="3d">Só 3D</option>

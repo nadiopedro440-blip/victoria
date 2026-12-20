@@ -2,3 +2,10 @@ node_modules
 dist
 .env.local
 estado*.txt
+.env
+.env.*
+*.bak
+*.bak?
+politicas.txt
+fn.txt
+.vercel

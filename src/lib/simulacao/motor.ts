@@ -481,6 +481,18 @@ export class Simulador {
     }
   }
 
+  partirJa() {
+    if (this.fase !== 'carregamento') return
+    this.v15 = [...this.decl]
+    this.est = [...this.decl]
+    this.carregado = true
+    this.pesoSaida = this.pesoBruto()
+    this.selos = this.selos.map(() => 'aplicado')
+    this.log('info', 'Carregamento, pesagem e selos concluídos', 'Fase do terminal saltada na simulação.')
+    this.log('ok', 'Partida autorizada', 'O operador da central autoriza a partida.')
+    this.mudar('transito')
+  }
+
   terminarOcorrencias() {
     this.T = { desvio: 0, parada: 0, frenagem: 0, tomba: 0, valv: 0, gas: 0, com: 0, gps: 0, energia: 0, vib: 0 }
     this.Ttampa = this.Ttampa.map(() => 0)
