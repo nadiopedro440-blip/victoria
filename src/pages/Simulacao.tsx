@@ -7,6 +7,7 @@ import MapaSim, { type ModoClique } from '@/components/sim/MapaSim'
 import HardwareSim from '@/components/sim/HardwareSim'
 import GraficosSim from '@/components/sim/GraficosSim'
 import PainelOcorrencias from '@/components/sim/PainelOcorrencias'
+import BarraOcorrencias from '@/components/sim/BarraOcorrencias'
 import EscolhaPonto, { type LocalReg, type Ponto } from '@/components/sim/EscolhaPonto'
 import type { Camara } from '@/components/sim/Cena3D'
 import {
@@ -337,6 +338,7 @@ export default function Simulacao() {
             <div className="pointer-events-none absolute left-3 top-3 z-[1100] rounded bg-black/65 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
               Ambiente demonstrativo · dados simulados
             </div>
+            <BarraOcorrencias simRef={simRef} snap={snap} ativa={ativa} />
             {snap && (
               <div className="pointer-events-none absolute right-3 top-3 z-[1100] rounded bg-black/65 px-3 py-2 text-right text-white">
                 <div className="text-[11px] text-white/70">{FASES[snap.fase]}</div>
