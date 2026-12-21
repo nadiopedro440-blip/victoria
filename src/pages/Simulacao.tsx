@@ -14,6 +14,7 @@ import {
   type Amost, type Config, type LatLng, type Snap, type Vis,
 } from '@/lib/simulacao/motor'
 import { viaturas, motoristas } from '@/data/cadastros'
+import type { Rota } from '@/lib/simulacao/motor'
 import { supabase } from '@/lib/supabase'
 
 const Cena3D = lazy(() => import('@/components/sim/Cena3D'))
@@ -49,6 +50,8 @@ export default function Simulacao() {
   const visRef = useRef<Vis>(visInicial(CONFIG_BASE.ncomp, CONFIG_BASE.horaPartida))
   const snapRef = useRef<Snap | null>(null)
   const posRef = useRef<LatLng | null>(null)
+  const visCenaRef = useRef<Vis>(visInicial(CONFIG_BASE.ncomp, CONFIG_BASE.horaPartida))
+  const kRef = useRef(1)
   const velRef = useRef(60)
   const pausaRef = useRef(false)
 
@@ -84,6 +87,20 @@ export default function Simulacao() {
     [rotaPrep, postosF],
   )
   const postosD = useMemo(() => (rotaPrep ? postosF.map((f) => f * rotaPrep.total) : []), [rotaPrep, postosF])
+  // o 3D mostra a rota reduzida: com 2 minutos de viagem o camião anda a velocidade normal
+  const kCena = useMemo(() => (rotaPrep ? Math.max(1, rotaPrep.total / (cfg.velMedia / 3.6) / 120) : 1), [rotaPrep, cfg.velMedia])
+  kRef.current = kCena
+  const rotaCena = useMemo<Rota | null>(() => (rotaPrep
+    ? { ...rotaPrep, xy: rotaPrep.xy.map(([x, y]): [number, number] => [x / kCena, y / kCena]), cum: rotaPrep.cum.map((c) => c / kCena), total: rotaPrep.total / kCena }
+    : null), [rotaPrep, kCena])
+  const postosDCena = useMemo(() => postosD.map((d) => d / kCena), [postosD, kCena])
+  useEffect(() => {
+    if (!rotaPrep || iniciada) return
+    const v = Math.max(1, Math.min(3000, Math.round(rotaPrep.total / (cfg.velMedia / 3.6) / 120)))
+    setVel(v)
+    velRef.current = v
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rotaPrep, cfg.velMedia])
 
   // locais registados
   useEffect(() => {
@@ -118,7 +135,7 @@ export default function Simulacao() {
   }, [origem, destino])
 
   useEffect(() => {
-    if (!iniciada) visRef.current = visInicial(cfg.ncomp, cfg.horaPartida)
+    if (!iniciada) { visRef.current = visInicial(cfg.ncomp, cfg.horaPartida); visCenaRef.current = visRef.current }
   }, [iniciada, cfg.ncomp, cfg.horaPartida])
 
   // motor: avanca a cada fotograma; a interface atualiza 4 vezes por segundo
@@ -130,7 +147,7 @@ export default function Simulacao() {
       const dt = Math.min((agora - ult) / 1000, 0.05)
       ult = agora
       const s = simRef.current
-      if (s && !pausaRef.current) { s.avancar(Math.min(dt * (s.fase === 'carregamento' ? Math.max(velRef.current, 120) : velRef.current), 600)); visRef.current = visDe(s); posRef.current = s.pos }
+      if (s && !pausaRef.current) { s.avancar(Math.min(dt * (s.fase === 'carregamento' ? Math.max(velRef.current, 120) : (s.fase === 'posto' || s.fase === 'descarga') ? Math.max(velRef.current, 60) : velRef.current), 600)); const vv = visDe(s); visRef.current = vv; visCenaRef.current = { ...vv, d: vv.d / kRef.current, off: vv.off / kRef.current }; posRef.current = s.pos }
     }
     raf = requestAnimationFrame(loop)
     const t1 = window.setInterval(() => {
@@ -235,7 +252,7 @@ export default function Simulacao() {
   )
   const cenaEl = rotaPrep ? (
     <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-sm text-white/70">A carregar o 3D…</div>}>
-      <Cena3D rota={rotaPrep} visRef={visRef} ncomp={cfg.ncomp} onu={prod.onu} perigo={prod.perigo} postosD={postosD} camara={camara} />
+      <Cena3D rota={rotaCena ?? rotaPrep} visRef={visCenaRef} ncomp={cfg.ncomp} onu={prod.onu} perigo={prod.perigo} postosD={postosDCena} camara={camara} />
     </Suspense>
   ) : (
     <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white/70">Defina a origem e o destino para ver a viatura e o percurso em 3D.</div>
@@ -265,7 +282,7 @@ export default function Simulacao() {
         )}
         <label className="flex items-center gap-1.5 text-xs text-muted">Velocidade
           <select className="rounded-lg border border-line bg-elevated px-2 py-1.5 text-[13px] text-ink" value={vel} onChange={(e) => { const v = Number(e.target.value); setVel(v); velRef.current = v }}>
-            {[1, 10, 30, 60, 120, 300, 600, 1200, 3000].map((x) => <option key={x} value={x}>{x}×</option>)}
+            {Array.from(new Set([1, 10, 30, 60, 120, 300, 600, 1200, 3000, vel])).sort((a, b) => a - b).map((x) => <option key={x} value={x}>{x}×</option>)}
           </select>
         </label>
         <label className="flex items-center gap-1.5 text-xs text-muted">Ver a operação em
@@ -273,7 +290,7 @@ export default function Simulacao() {
             onChange={(e) => {
               const alvo = Number(e.target.value)
               if (!alvo || !rotaPrep) return
-              const tViagem = rotaPrep.total / (cfg.velMedia / 3.6) + postosF.length * 270 + 400
+              const tViagem = rotaPrep.total / (cfg.velMedia / 3.6)
               const v = Math.max(1, Math.min(3000, Math.round(tViagem / alvo)))
               setVel(v); velRef.current = v
             }}>
