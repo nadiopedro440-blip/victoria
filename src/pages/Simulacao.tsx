@@ -17,6 +17,17 @@ import { viaturas, motoristas } from '@/data/cadastros'
 import type { Rota } from '@/lib/simulacao/motor'
 import { supabase } from '@/lib/supabase'
 
+// Estrada ilustrativa do 3D: curva suave e fixa, independente da rota real.
+const ESTRADA_ILUS: Rota = (() => {
+  const pts: LatLng[] = []
+  for (let i = 0; i <= 80; i++) {
+    const x = i * 25
+    const y = 140 * Math.sin(x / 320) + 60 * Math.sin(x / 130 + 1)
+    pts.push([y / 110574, x / 111320])
+  }
+  return prepararRota(pts)
+})()
+
 const Cena3D = lazy(() => import('@/components/sim/Cena3D'))
 
 type Vista = 'mapa' | '3d' | 'duplo'
@@ -87,13 +98,10 @@ export default function Simulacao() {
     [rotaPrep, postosF],
   )
   const postosD = useMemo(() => (rotaPrep ? postosF.map((f) => f * rotaPrep.total) : []), [rotaPrep, postosF])
-  // o 3D mostra a rota reduzida: com 2 minutos de viagem o camião anda a velocidade normal
-  const kCena = useMemo(() => (rotaPrep ? Math.max(1, rotaPrep.total / (cfg.velMedia / 3.6) / 120) : 1), [rotaPrep, cfg.velMedia])
-  kRef.current = kCena
-  const rotaCena = useMemo<Rota | null>(() => (rotaPrep
-    ? { ...rotaPrep, xy: rotaPrep.xy.map(([x, y]): [number, number] => [x / kCena, y / kCena]), cum: rotaPrep.cum.map((c) => c / kCena), total: rotaPrep.total / kCena }
-    : null), [rotaPrep, kCena])
-  const postosDCena = useMemo(() => postosD.map((d) => d / kCena), [postosD, kCena])
+  // 3D: estrada ilustrativa curta (cerca de 2 km). O camião avança na mesma proporção do percurso real.
+  kRef.current = rotaPrep ? ESTRADA_ILUS.total / rotaPrep.total : 1
+  const rotaCena = ESTRADA_ILUS
+  const postosDCena = useMemo(() => postosF.map((f) => f * ESTRADA_ILUS.total), [postosF])
   useEffect(() => {
     if (!rotaPrep || iniciada) return
     const v = Math.max(1, Math.min(3000, Math.round(rotaPrep.total / (cfg.velMedia / 3.6) / 120)))
@@ -147,7 +155,7 @@ export default function Simulacao() {
       const dt = Math.min((agora - ult) / 1000, 0.05)
       ult = agora
       const s = simRef.current
-      if (s && !pausaRef.current) { s.avancar(Math.min(dt * (s.fase === 'carregamento' ? Math.max(velRef.current, 120) : (s.fase === 'posto' || s.fase === 'descarga') ? Math.max(velRef.current, 60) : velRef.current), 600)); const vv = visDe(s); visRef.current = vv; visCenaRef.current = { ...vv, d: vv.d / kRef.current, off: vv.off / kRef.current }; posRef.current = s.pos }
+      if (s && !pausaRef.current) { s.avancar(Math.min(dt * (s.fase === 'carregamento' ? Math.max(velRef.current, 120) : (s.fase === 'posto' || s.fase === 'descarga') ? Math.max(velRef.current, 60) : velRef.current), 600)); const vv = visDe(s); visRef.current = vv; visCenaRef.current = { ...vv, d: vv.d * kRef.current, off: Math.max(-30, Math.min(30, vv.off * kRef.current)), ax: vv.ax * 0.3 }; posRef.current = s.pos }
     }
     raf = requestAnimationFrame(loop)
     const t1 = window.setInterval(() => {
