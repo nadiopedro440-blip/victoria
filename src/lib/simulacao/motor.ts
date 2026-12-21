@@ -92,7 +92,7 @@ export interface Snap {
 }
 export interface Vis {
   d: number; off: number; v: number; ax: number; ay: number; tilt: number
-  tampa: boolean[]; valv: boolean; hora: number; fase: Fase; postoIdx: number; gas: number
+  tampa: boolean[]; valv: boolean; hora: number; fase: Fase; postoIdx: number; gas: number; oc?: string[]; selo?: number
 }
 export const visInicial = (ncomp: number, hora: number): Vis => ({
   d: 0, off: 0, v: 0, ax: 0, ay: 0, tilt: 0, tampa: Array.from({ length: ncomp }, () => false),
@@ -631,31 +631,24 @@ export class Simulador {
 
   decidir(local: string) {
     const crit = Array.from(this.bloq.keys()).some((k) => (k.startsWith('selo-') || k === 'tomba') && this.ativo(k))
-    const obs = this.alertas.length > this.nAlertasPosto
-    if (crit) {
-      this.postosRes.push(`${local} · Retida`)
-      this.alerta(`ret-${local}`, 'critico', 'Operação retida no posto', `${local}: selo violado ou ocorrência crítica ativa. Aguarda decisão do fiscal.`)
-      this.nAlertasPosto = this.alertas.length
-      this.aguarda = true
-      this.mudar('retida')
-      return
-    }
-    this.nAlertasPosto = this.alertas.length
-    this.postosRes.push(`${local} · ${obs ? 'Autorizada com observações' : 'Autorizada'}`)
-    this.log('ok', obs ? 'Continuação autorizada com observações' : 'Continuação autorizada', `Decisão do fiscal em ${local}, registada com utilizador, posto e hora.`)
-    this.postoIdx++
-    this.mudar('transito')
+    if (crit) this.alerta(`ret-${local}`, 'critico', 'Operação retida no posto', `${local}: selo violado ou ocorrência crítica ativa.`)
+    this.aguarda = true
+    this.log('info', 'Aguarda decisão do fiscal', `Verificação concluída em ${local}. A cancela só abre com autorização.`)
+    this.mudar('retida')
   }
 
   autorizar() {
     if (this.fase !== 'retida') return
-    this.aguarda = false
+    const local = `P${this.postoIdx + 1}`
+    const obs = this.alertas.length > this.nAlertasPosto
     for (let i = 0; i < this.seloFis.length; i++) {
       if (this.seloFis[i]) { this.seloFis[i] = false; this.selos[i] = 'aplicado'; this.limpar(`selo-${i}`) }
     }
-    this.log('ok', 'Fiscal autoriza a continuação', 'Selos substituídos e ocorrência anexada ao relatório. Decisão registada com utilizador e hora.')
-    this.postoIdx++
+    this.aguarda = false
+    this.postosRes.push(`${local} · ${obs ? 'Autorizada com observações' : 'Autorizada'}`)
+    this.log('ok', obs ? 'Continuação autorizada com observações' : 'Continuação autorizada', `Decisão do fiscal em ${local}.`)
     this.nAlertasPosto = this.alertas.length
+    this.postoIdx++
     this.mudar('transito')
   }
 
@@ -840,7 +833,7 @@ export class Simulador {
 
 export function visDe(s: Simulador): Vis {
   return {
-    d: s.d, off: s.off, v: s.v, ax: s.ax, ay: s.ay, tilt: s.tilt, tampa: s.tampa, valv: s.valv,
+    d: s.d, off: s.off, v: s.v, ax: s.ax, ay: s.ay, tilt: s.tilt, tampa: s.tampa, valv: s.valv, oc: s.detalheAtivas().map((a) => a.chave), selo: s.seloFis.indexOf(true),
     hora: (s.cfg.horaPartida + s.t / 3600) % 24, fase: s.fase, postoIdx: s.postoIdx, gas: s.gas,
   }
 }

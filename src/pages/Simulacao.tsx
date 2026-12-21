@@ -8,6 +8,7 @@ import HardwareSim from '@/components/sim/HardwareSim'
 import GraficosSim from '@/components/sim/GraficosSim'
 import PainelOcorrencias from '@/components/sim/PainelOcorrencias'
 import BarraOcorrencias from '@/components/sim/BarraOcorrencias'
+import AutorizacaoPosto from '@/components/sim/AutorizacaoPosto'
 import EscolhaPonto, { type LocalReg, type Ponto } from '@/components/sim/EscolhaPonto'
 import type { Camara } from '@/components/sim/Cena3D'
 import {
@@ -37,7 +38,7 @@ type Aba = 'operacao' | 'hardware' | 'ocorrencias' | 'registo'
 const campo = 'mt-1 block w-full rounded-lg border border-line bg-elevated px-3 py-2 text-[13px]'
 const FASES: Record<string, string> = {
   pronto: 'Pronto', carregamento: 'Carregamento no terminal', transito: 'Em trânsito', posto: 'Fiscalização no posto',
-  retida: 'Retida: aguarda o fiscal', descarga: 'Descarga no destino', concluida: 'Concluída',
+  retida: 'No posto: aguarda autorização', descarga: 'Descarga no destino', concluida: 'Concluída',
 }
 const EXEMPLOS: { nome: string; o: Ponto; d: Ponto }[] = [
   { nome: 'Luanda → Catete', o: { nome: 'Luanda', lat: -8.8383, lng: 13.2344 }, d: { nome: 'Catete', lat: -9.1, lng: 13.7 } },
@@ -62,6 +63,8 @@ export default function Simulacao() {
   const visRef = useRef<Vis>(visInicial(CONFIG_BASE.ncomp, CONFIG_BASE.horaPartida))
   const snapRef = useRef<Snap | null>(null)
   const posRef = useRef<LatLng | null>(null)
+  const lentoRef = useRef(0)
+  const ocRef = useRef<string[]>([])
   const visCenaRef = useRef<Vis>(visInicial(CONFIG_BASE.ncomp, CONFIG_BASE.horaPartida))
   const kRef = useRef(1)
   const velRef = useRef(60)
@@ -156,7 +159,7 @@ export default function Simulacao() {
       const dt = Math.min((agora - ult) / 1000, 0.05)
       ult = agora
       const s = simRef.current
-      if (s && !pausaRef.current) { s.avancar(Math.min(dt * (s.fase === 'carregamento' ? Math.max(velRef.current, 120) : (s.fase === 'posto' || s.fase === 'descarga') ? Math.max(velRef.current, 60) : velRef.current), 600)); const vv = visDe(s); visRef.current = vv; visCenaRef.current = { ...vv, d: vv.d * kRef.current, off: Math.max(-30, Math.min(30, vv.off * kRef.current)), ax: vv.ax * 0.3 }; posRef.current = s.pos }
+      if (s && !pausaRef.current) { s.avancar(Math.min(dt * (s.fase === 'retida' ? 5 : Date.now() < lentoRef.current ? Math.min(velRef.current, 15) : s.fase === 'carregamento' ? Math.max(velRef.current, 120) : (s.fase === 'posto' || s.fase === 'descarga') ? Math.max(velRef.current, 60) : velRef.current), 600)); const vv = visDe(s); visRef.current = vv; if ((vv.oc ?? []).some((k) => !ocRef.current.includes(k))) lentoRef.current = Date.now() + 8000; ocRef.current = vv.oc ?? []; visCenaRef.current = { ...vv, d: vv.d * kRef.current, off: Math.max(-30, Math.min(30, vv.off * kRef.current)), ax: vv.ax * 0.3 }; posRef.current = s.pos }
     }
     raf = requestAnimationFrame(loop)
     const t1 = window.setInterval(() => {
@@ -339,6 +342,7 @@ export default function Simulacao() {
               Ambiente demonstrativo · dados simulados
             </div>
             <BarraOcorrencias simRef={simRef} snap={snap} ativa={ativa} />
+            <AutorizacaoPosto snap={snap} onAutorizar={() => simRef.current?.autorizar()} />
             {snap && (
               <div className="pointer-events-none absolute right-3 top-3 z-[1100] rounded bg-black/65 px-3 py-2 text-right text-white">
                 <div className="text-[11px] text-white/70">{FASES[snap.fase]}</div>

@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { em, rng, rumoSuave, type Rota, type Vis } from '@/lib/simulacao/motor'
+import { criarEfeitos } from '@/components/sim/efeitos3d'
 
 export type Camara = 'seguir' | 'lateral' | 'aerea' | 'livre'
 
@@ -441,6 +442,7 @@ export default function Cena3D({ rota, visRef, ncomp, onu, perigo, postosD, cama
 
     const truck = construirCamiao(ncomp, onu, perigo, env)
     scene.add(truck.root)
+    const efeitos = criarEfeitos(scene, truck.root, rota, chavePostos ? chavePostos.split(',').map(Number) : [], ncomp)
 
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enableDamping = true
@@ -548,6 +550,7 @@ export default function Cena3D({ rota, visRef, ncomp, onu, perigo, postosD, cama
       } else controls.update()
       primeiro = false
       modoAnt = modo
+      efeitos(visRef.current)
       renderer.render(scene, camera)
     }
     raf = requestAnimationFrame(loop)
